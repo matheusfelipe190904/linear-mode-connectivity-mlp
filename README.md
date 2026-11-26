@@ -1,6 +1,6 @@
 # Média de pesos entre redes treinadas com sementes diferentes
 
-[![Abrir no Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/matheusfelipe190904/media-de-pesos-mlp/blob/main/notebooks/00_visao_geral.ipynb)
+[![Abrir no Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/matheusfelipe190904/linear-mode-connectivity-mlp/blob/main/notebooks/00_visao_geral.ipynb)
 
 Trabalho final de **Aprendizado de Máquina Supervisionado** (INF0412) · UFG · 2026/2 · Prof. Lucas Araujo Pereira.
 Formato: [Example Deep Learning Project](https://deeplearning.neuromatch.io/projects/modelingsteps/Example_Deep_Learning_Project.html), da Neuromatch.
@@ -21,11 +21,11 @@ O modelo médio também é comparado ao comitê dos dois modelos (média das sa�
 
 | Frente | Responsável | Código | Notebook |
 | --- | --- | --- | --- |
-| F1 · Revisão e motivação | _(nome)_ | este README (Motivação) e slides | — |
-| F2 · Treinamento | _(nome)_ | `src/treino.py` | `01_treinamento.ipynb` |
-| F3 · Interpolação e comitê | _(nome)_ | `src/interpolacao.py` | `02_interpolacao.ipynb` |
-| F4 · Alinhamento | _(nome)_ | `src/alinhamento.py` | `03_alinhamento.ipynb` |
-| F5 · Análise e integração | _(nome)_ | `src/analise.py` | `04_analise.ipynb` e `00_visao_geral.ipynb` |
+| F1 · Revisão e motivação | Yago Coqueiro | este README (Motivação) e slides | — |
+| F2 · Treinamento | Matheus Felipe | `src/treino.py` | `01_treinamento.ipynb` |
+| F3 · Interpolação e comitê | André Guilherme | `src/interpolacao.py` | `02_interpolacao.ipynb` |
+| F4 · Alinhamento | Ivo | `src/alinhamento.py` | `03_alinhamento.ipynb` |
+| F5 · Análise e integração | Luccas José | `src/analise.py` | `04_analise.ipynb` e `00_visao_geral.ipynb` |
 
 Os módulos comuns (`config`, `dados`, `modelos`, `utils`) já estão prontos. Os das frentes são esqueletos: cada função tem a docstring com o passo a passo e um teste que diz quando ela está pronta. Fluxo de trabalho e checklists em [CONTRIBUTING.md](CONTRIBUTING.md).
 
@@ -40,8 +40,8 @@ Os módulos comuns (`config`, `dados`, `modelos`, `utils`) já estão prontos. O
 **Localmente:**
 
 ```bash
-git clone https://github.com/matheusfelipe190904/media-de-pesos-mlp.git
-cd media-de-pesos-mlp
+git clone https://github.com/matheusfelipe190904/linear-mode-connectivity-mlp.git
+cd linear-mode-connectivity-mlp
 python -m venv .venv
 .venv\Scripts\Activate.ps1      # Windows (PowerShell); no Linux/macOS: source .venv/bin/activate
 pip install -r requirements.txt
@@ -62,7 +62,7 @@ Os testes dos módulos comuns passam desde o início. Os de cada frente aparecem
 ## Estrutura
 
 ```text
-media-de-pesos-mlp/
+linear-mode-connectivity-mlp/
 ├── src/
 │   ├── config.py        comum (pronto): hiperparâmetros, sementes, pares, formato das tabelas
 │   ├── dados.py         comum (pronto): Fashion-MNIST/MNIST na GPU, lotes com semente própria
