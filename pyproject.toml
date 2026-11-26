@@ -1,0 +1,5 @@
+# Só configuração do pytest: o projeto não é instalado como pacote.
+# Rode `pytest -rs` na raiz do repositório (o -rs lista os testes PENDENTES).
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

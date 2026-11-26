@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+*.egg-info/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Dados e modelos: ficam na pasta compartilhada do Drive, nunca no Git
+data/
+checkpoints/
+*.pt
+*.pth
+*.tmp
+
+# Sistema e editores
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
