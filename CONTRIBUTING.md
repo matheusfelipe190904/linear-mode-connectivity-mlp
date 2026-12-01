@@ -23,7 +23,14 @@
 
 ## Pasta do Drive
 
-O dono do repositório cria a pasta `media-de-pesos-mlp` no Drive e compartilha com o grupo como editores. Cada integrante abre a pasta compartilhada e usa *Organizar → Adicionar atalho* para colocá-la em "Meu Drive". Os notebooks salvam ali `checkpoints/` e `resultados/`.
+A pasta `media-de-pesos-mlp` fica dentro da pasta `Trabalho`, compartilhada pelo André com o grupo como editores. Cada integrante cria uma vez um atalho dela em "Meu Drive": abra `Trabalho`, clique com o botão direito em `media-de-pesos-mlp` → *Organizar → Adicionar atalho* → *Meu Drive*. O atalho precisa ficar na raiz de "Meu Drive" e com esse nome, porque os notebooks usam o caminho `/content/drive/MyDrive/media-de-pesos-mlp`.
+
+A pasta já tem os 114 checkpoints da F2 e as tabelas dos modelos:
+
+- `checkpoints/`: Fashion-MNIST C1 (20), C2 (20), P5 (24) e C4 (10 pontos de controle); MNIST C1 (20) e C2 (20).
+- `resultados/tabelas/`: `modelos_<dataset>_<condicao>.csv` (Tabela 1).
+
+**Não treinem modelos de novo.** O treino é retomável e pula o que já existe na pasta.
 
 ## Dependências entre as frentes
 

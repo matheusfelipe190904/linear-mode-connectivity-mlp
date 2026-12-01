@@ -36,7 +36,7 @@ Os módulos comuns (`config`, `dados`, `modelos`, `utils`) já estão prontos. O
 
 1. Abra o notebook da sua frente pelo botão "Abrir no Colab" no topo dele.
 2. Em *Ambiente de execução → Alterar o tipo de ambiente de execução*, escolha **GPU T4**.
-3. Rode a primeira célula. Ela clona o repositório, monta o Drive e aponta checkpoints e tabelas para a pasta compartilhada `media-de-pesos-mlp`, que precisa estar como atalho em "Meu Drive".
+3. Rode a primeira célula. Ela clona o repositório, monta o Drive e aponta checkpoints e tabelas para a pasta compartilhada `media-de-pesos-mlp`, que precisa estar como atalho em "Meu Drive" (detalhes em [CONTRIBUTING.md](CONTRIBUTING.md#pasta-do-drive)).
 
 **Localmente:**
 
