@@ -2,7 +2,7 @@
 
 O que esta frente entrega (seções 4.7 e 5 da proposta)
   - intervalos de confiança por bootstrap;
-  - Tabela 1 (sanidade), Tabela 2 (barreiras) e Tabela 3 (hipóteses H1 a H4);
+  - Tabela 1 (sanidade), Tabela 2 (barreiras) e Tabela 3 (hipóteses H1 a H5);
   - Figura 1 (curvas em função de α), Figura 2 (acurácias por par) e Figura 3 (largura).
 
 Todas as decisões usam o conjunto de TESTE (conjunto == "teste"); as linhas de
@@ -78,14 +78,14 @@ def tabela_modelos(modelos: pd.DataFrame) -> pd.DataFrame:
 
 
 def tabela_barreiras(barreiras: pd.DataFrame) -> pd.DataFrame:
-    """Tabela 2: para C1, C2 e C3 no teste, barreira de perda (média e IC), barreira de erro
+    """Tabela 2: para C1, C2, C3 e C4 no teste, barreira de perda (média e IC), barreira de erro
     em p.p. (média e IC) e acurácia média do modelo médio."""
     # TODO(F5)
     raise NotImplementedError("F5: implementar tabela_barreiras")
 
 
 def tabela_hipoteses(barreiras: pd.DataFrame, comite: pd.DataFrame) -> pd.DataFrame:
-    """Tabela 3: uma linha por hipótese, na ordem H1, H2, H3, H4.
+    """Tabela 3: uma linha por hipótese, na ordem H1, H2, H3, H4 e, se houver linhas de C4, H5.
 
     Colunas: "hipotese", "comparacao" (texto curto), "estimativa", "ic_inf", "ic_sup" e
     "decisao" ("confirmada" ou "não confirmada").
@@ -98,6 +98,10 @@ def tabela_hipoteses(barreiras: pd.DataFrame, comite: pd.DataFrame) -> pd.DataFr
           confirmada se ic_inf > 0.
       H4  ic_diferenca_pareada(acuracia_comite, acuracia_media de C3), pareando por "par"
           (junte `comite` com as barreiras de C3); confirmada se ic_inf > 0.
+      H5  só se `barreiras` tiver linhas de C4 (curva de Bézier, emenda de 01/12):
+          ic_diferenca_pareada(barreira_perda de C1, barreira_perda de C4), pareando por "par";
+          confirmada se ic_inf > 0 E a média de barreira_erro_pp de C4 < config.LIMIAR_CONECTADO_PP.
+          Sem linhas de C4, a tabela tem só H1 a H4.
     """
     # TODO(F5)
     raise NotImplementedError("F5: implementar tabela_hipoteses")
@@ -105,7 +109,8 @@ def tabela_hipoteses(barreiras: pd.DataFrame, comite: pd.DataFrame) -> pd.DataFr
 
 def figura_curvas(curvas: pd.DataFrame, conjunto: str = "teste"):
     """Figura 1: perda (esquerda) e erro em p.p. (direita) em função de α, uma linha por
-    condição (C1, C2, C3), com a média dos pares e uma faixa da variação entre pares.
+    condição (C1, C2, C3 e C4, a curva de Bézier, em que α é o t da curva), com a média dos
+    pares e uma faixa da variação entre pares.
 
     Devolve a figura do matplotlib; salve com utils.salvar_figura(fig, "figura1_curvas").
     """

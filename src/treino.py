@@ -38,11 +38,13 @@ from src.utils import (
 )
 
 
-def _criar_otimizador(modelo: torch.nn.Module, cfg: ConfigTreino) -> torch.optim.Optimizer:
+def criar_otimizador(parametros, cfg: ConfigTreino) -> torch.optim.Optimizer:
+    """Otimizador do pré-registro para `parametros` (também usado no treino da curva de Bézier)."""
+    parametros = list(parametros)
     if cfg.otimizador == "adam":
-        return torch.optim.Adam(modelo.parameters(), lr=cfg.taxa_aprendizado, weight_decay=cfg.decaimento_pesos)
+        return torch.optim.Adam(parametros, lr=cfg.taxa_aprendizado, weight_decay=cfg.decaimento_pesos)
     if cfg.otimizador == "sgd":
-        return torch.optim.SGD(modelo.parameters(), lr=cfg.taxa_aprendizado, momentum=cfg.momento,
+        return torch.optim.SGD(parametros, lr=cfg.taxa_aprendizado, momentum=cfg.momento,
                                weight_decay=cfg.decaimento_pesos)
     raise ValueError(f'otimizador deve ser "adam" ou "sgd", não {cfg.otimizador!r}')
 
@@ -79,7 +81,7 @@ def treinar_modelo(spec: dict, dados: dict, cfg: ConfigTreino = TREINO, disposit
     # 2. Ordem dos lotes: um gerador por modelo, criado uma vez e reutilizado em todas as épocas.
     gerador = torch.Generator().manual_seed(spec["semente_dados"])
     # 3. Otimizador (Adam, pelo pré-registro).
-    otimizador = _criar_otimizador(modelo, cfg)
+    otimizador = criar_otimizador(modelo.parameters(), cfg)
 
     historico = {"perda_treino": []}
     if tem_validacao:

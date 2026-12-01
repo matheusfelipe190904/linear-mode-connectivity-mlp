@@ -27,7 +27,7 @@ O dono do repositório cria a pasta `media-de-pesos-mlp` no Drive e compartilha 
 
 ## Dependências entre as frentes
 
-F2 (checkpoints) → F3 (C1, C2 e comitê) → F4 (C3 e P5, usando `avaliar_par` da F3) → F5 (tabelas e figuras).
+F2 (checkpoints) → F3 (C1, C2 e comitê) → F4 (C3 e P5, usando `avaliar_par` da F3) → F5 (tabelas e figuras). A curva de Bézier (C4, `src/curvas.py`) usa os checkpoints de C1 e a função `barreira` da F3.
 
 Ninguém precisa esperar para começar: os testes e a primeira seção dos notebooks 02 e 03 usam modelos aleatórios, sem checkpoints.
 
@@ -47,23 +47,27 @@ Copiem cada bloco para uma issue e atribuam ao responsável.
 - [ ] Piloto: tempo e acurácia de validação de um modelo
 - [ ] C1 e C2 (40 modelos) no Drive, com `modelos_fashion_mnist_C1.csv` e `..._C2.csv`
 - [ ] P5 (24 modelos), com `modelos_fashion_mnist_P5.csv`
-- [ ] (Opcional) MNIST
+- [ ] MNIST: C1 e C2 (40 modelos, seção 6 do notebook 01)
+- [ ] Curva de Bézier (C4): `treinar_curvas` e `avaliar_curvas` no Fashion-MNIST e no MNIST (notebook 05)
 
 ### F3 · Interpolação e comitê
 
 - [ ] `interpolar`, `curva`, `barreira`, `comite` e `avaliar_par`, com `tests/test_interpolacao.py` passando
 - [ ] `calcular_condicao` para C1 e C2
 - [ ] `calcular_comite`
+- [ ] O mesmo para o MNIST (`dados_mnist = carregar_dados(config.DATASET_VERIFICACAO, dispositivo)`)
 
 ### F4 · Alinhamento
 
 - [ ] `aplicar_permutacao`, `verificar_equivalencia`, `weight_matching` e `alinhar_b_em_a`, com `tests/test_alinhamento.py` passando
 - [ ] C3: `calcular_condicao("C3", dados, transformar_b=alinhar_b_em_a)`
 - [ ] `calcular_largura` (P5)
+- [ ] C3 também no MNIST
 
 ### F5 · Análise e integração
 
 - [ ] `ic_bootstrap` e as diferenças pareada e independente, com `tests/test_analise.py` passando
-- [ ] Tabelas 1 a 3 e Figuras 1 a 3
+- [ ] Tabelas 1 a 3 (com H5 quando houver a C4) e Figuras 1 a 3 (com a C4 na Figura 1)
+- [ ] As mesmas tabelas e a Figura 1 para o MNIST
 - [ ] README final (cinco seções e resumo do passo 10) e `00_visao_geral.ipynb`
 - [ ] Copiar tabelas e figuras finais para `resultados/`

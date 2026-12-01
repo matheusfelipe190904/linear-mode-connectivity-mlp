@@ -84,3 +84,23 @@ def test_h3_nao_confirmada_quando_o_alinhamento_nao_muda_nada():
 def test_h2_exige_erro_de_c2_abaixo_do_limiar():
     tabela = tabela_hipoteses(barreiras_sinteticas(erro_c2_pp=5.0), comite_sintetico()).set_index("hipotese")
     assert tabela.loc["H2", "decisao"] == "não confirmada"
+
+
+def barreiras_com_curva(barreira_c4, erro_c4_pp):
+    barreiras = barreiras_sinteticas()
+    c4 = barreiras[barreiras["condicao"] == "C1"].assign(condicao="C4")
+    teste = c4["conjunto"] == "teste"
+    c4.loc[teste, "barreira_perda"] = barreira_c4
+    c4.loc[teste, "barreira_erro_pp"] = erro_c4_pp
+    return pd.concat([barreiras, c4], ignore_index=True)
+
+
+def test_h5_confirmada_com_a_curva_de_bezier():
+    tabela = tabela_hipoteses(barreiras_com_curva(0.02, 0.5), comite_sintetico())
+    assert list(tabela["hipotese"]) == ["H1", "H2", "H3", "H4", "H5"]
+    assert tabela.set_index("hipotese").loc["H5", "decisao"] == "confirmada"
+
+
+def test_h5_exige_erro_da_curva_abaixo_do_limiar():
+    tabela = tabela_hipoteses(barreiras_com_curva(0.02, 5.0), comite_sintetico()).set_index("hipotese")
+    assert tabela.loc["H5", "decisao"] == "não confirmada"

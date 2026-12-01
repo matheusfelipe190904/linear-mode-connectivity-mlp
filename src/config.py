@@ -114,9 +114,13 @@ SEMENTE_DADOS_C2 = 4_000     # modelo i: 4000 + i
 SEMENTE_INIT_P5 = 5_000      # largura de índice k, modelo i: 5000 + 100k + i
 SEMENTE_DADOS_P5 = 6_000     # largura de índice k, modelo i: 6000 + 100k + i
 
+# Curva de Bézier (C4, emenda de 01/12): um ponto de controle por par de C1.
+SEMENTE_LOTES_C4 = 7_000     # par k: 7000 + k (ordem dos minilotes no treino da curva)
+SEMENTE_T_C4 = 8_000         # par k: 8000 + k (sorteio de t a cada minilote)
+
 CONDICOES_TREINADAS = ("C1", "C2", "P5")
-CONDICOES_PRINCIPAIS = ("C1", "C2", "C3")   # C3 reaproveita os modelos de C1
-CONDICOES_P5 = ("P5-C1", "P5-C3")          # largura: sem e com alinhamento
+CONDICOES_PRINCIPAIS = ("C1", "C2", "C3", "C4")   # C3 e C4 reaproveitam os modelos de C1
+CONDICOES_P5 = ("P5-C1", "P5-C3")                # largura: sem e com alinhamento
 
 
 def especificacoes(condicao: str, dataset: str = DATASET_PRINCIPAL) -> list[dict]:
@@ -164,13 +168,14 @@ def pares(condicao: str, dataset: str = DATASET_PRINCIPAL, largura: int | None =
 
     "C1", "C2": modelos (0, 1), (2, 3), ..., (18, 19) da própria condição.
     "C3": os mesmos pares de C1 (o alinhamento é aplicado depois, pela F4).
+    "C4": os mesmos pares de C1 (a curva de Bézier liga A e B; src/curvas.py).
     "P5": exige `largura`; 3 pares por largura. Para 512, usa os 3 primeiros
           pares de C1, para todas as larguras terem o mesmo número de pares.
 
     Devolve pares de especificações (itens de `especificacoes`); o índice do
     par na lista é a coluna "par" das tabelas.
     """
-    if condicao in ("C1", "C3"):
+    if condicao in ("C1", "C3", "C4"):
         modelos = especificacoes("C1", dataset)
     elif condicao == "C2":
         modelos = especificacoes("C2", dataset)
@@ -182,7 +187,7 @@ def pares(condicao: str, dataset: str = DATASET_PRINCIPAL, largura: int | None =
         else:
             modelos = [s for s in especificacoes("P5", dataset) if s["largura"] == largura]
     else:
-        raise ValueError(f"condição deve ser C1, C2, C3 ou P5, não {condicao!r}")
+        raise ValueError(f"condição deve ser C1, C2, C3, C4 ou P5, não {condicao!r}")
     return [(modelos[i], modelos[i + 1]) for i in range(0, len(modelos), 2)]
 
 
@@ -204,18 +209,19 @@ LIMIAR_CONECTADO_PP = 2.0   # barreira de erro abaixo disto = linearmente conect
 # Arquivos em dir_tabelas(), com nome <tipo>_<dataset>[_<condicao>].csv
 # (utils.salvar_tabela valida as colunas). Unidades: perda = entropia cruzada
 # média (nats); acurácia de 0 a 1; barreira_erro_pp em pontos percentuais;
-# "a" = alfa 0, "b" = alfa 1, "media" = alfa 0,5.
+# "a" = alfa 0, "b" = alfa 1, "media" = alfa 0,5. Na C4, "alpha" é o parâmetro t da
+# curva de Bézier, e "media" é o ponto do meio da curva (não a média dos pesos).
 COLUNAS = {
     # F2 -> modelos_<dataset>_<C1|C2|P5>.csv: uma linha por modelo
     "modelos": [
         "id", "dataset", "condicao", "indice", "largura", "semente_init", "semente_dados",
         "perda_teste", "acuracia_teste", "perda_treino", "acuracia_treino", "tempo_s",
     ],
-    # F3 (C1, C2) e F4 (C3, P5) -> curvas_<dataset>_<condicao>.csv: par x conjunto x alfa
+    # F3 (C1, C2), F4 (C3, P5) e curvas.py (C4) -> curvas_<dataset>_<condicao>.csv: par x conjunto x alfa
     "curvas": [
         "dataset", "condicao", "largura", "par", "id_a", "id_b", "conjunto", "alpha", "perda", "acuracia",
     ],
-    # F3 (C1, C2) e F4 (C3, P5) -> barreiras_<dataset>_<condicao>.csv: par x conjunto
+    # F3 (C1, C2), F4 (C3, P5) e curvas.py (C4) -> barreiras_<dataset>_<condicao>.csv: par x conjunto
     "barreiras": [
         "dataset", "condicao", "largura", "par", "id_a", "id_b", "conjunto",
         "barreira_perda", "barreira_erro_pp", "perda_a", "perda_b", "perda_media",

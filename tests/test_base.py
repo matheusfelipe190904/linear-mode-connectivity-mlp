@@ -101,7 +101,7 @@ def test_pares():
         pares = config.pares(condicao)
         usados = [spec["id"] for par in pares for spec in par]
         assert len(pares) == 10 and len(usados) == len(set(usados)) == 20  # pares disjuntos
-    assert config.pares("C3") == config.pares("C1")
+    assert config.pares("C3") == config.pares("C1") == config.pares("C4")
     for largura in config.LARGURAS_P5:
         pares = config.pares("P5", largura=largura)
         assert len(pares) == 3 and all(a["largura"] == b["largura"] == largura for a, b in pares)

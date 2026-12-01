@@ -14,15 +14,16 @@ Treinamos MLPs (784 → 512 → 512 → 512 → 10, ReLU) no Fashion-MNIST e med
 | C1 | Inicialização e ordem dos dados |
 | C2 | Só a ordem dos dados (mesma inicialização) |
 | C3 | Igual a C1, mas os neurônios de B são alinhados aos de A por permutação (*weight matching*) antes da média |
+| C4 | Igual a C1, mas o caminho entre A e B é uma curva de Bézier treinada, e não a reta |
 
-O modelo médio também é comparado ao comitê dos dois modelos (média das saídas). Uma varredura de largura (P5) mostra como a barreira muda com o tamanho das camadas ocultas.
+O modelo médio também é comparado ao comitê dos dois modelos (média das saídas). Uma varredura de largura (P5) mostra como a barreira muda com o tamanho das camadas ocultas, e o estudo é repetido no MNIST como verificação.
 
 ## Integrantes e frentes
 
 | Frente | Responsável | Código | Notebook |
 | --- | --- | --- | --- |
 | F1 · Revisão e motivação | Yago Coqueiro | este README (Motivação) e slides | — |
-| F2 · Treinamento | Matheus Felipe | `src/treino.py` | `01_treinamento.ipynb` |
+| F2 · Treinamento e curva de Bézier (C4) | Matheus Felipe | `src/treino.py` e `src/curvas.py` | `01_treinamento.ipynb` e `05_curvas.ipynb` |
 | F3 · Interpolação e comitê | André Guilherme | `src/interpolacao.py` | `02_interpolacao.ipynb` |
 | F4 · Alinhamento | Ivo | `src/alinhamento.py` | `03_alinhamento.ipynb` |
 | F5 · Análise e integração | Luccas José | `src/analise.py` | `04_analise.ipynb` e `00_visao_geral.ipynb` |
@@ -68,11 +69,12 @@ linear-mode-connectivity-mlp/
 │   ├── dados.py         comum (pronto): Fashion-MNIST/MNIST na GPU, lotes com semente própria
 │   ├── modelos.py       comum (pronto): MLP, criação com semente, avaliação
 │   ├── utils.py         comum (pronto): dispositivo, checkpoints, tabelas e figuras
-│   ├── treino.py        F2 (esqueleto)
+│   ├── treino.py        F2 (pronto)
+│   ├── curvas.py        C4, curva de Bézier (pronto)
 │   ├── interpolacao.py  F3 (esqueleto)
 │   ├── alinhamento.py   F4 (esqueleto)
 │   └── analise.py       F5 (esqueleto)
-├── notebooks/           00 a 04: só chamam as funções de src/
+├── notebooks/           00 a 05: só chamam as funções de src/
 ├── tests/               contrato de cada frente (pytest)
 ├── resultados/          versões finais das tabelas e figuras (a F5 copia no fim)
 └── scripts/             configurar_usuario.py
@@ -89,11 +91,11 @@ linear-mode-connectivity-mlp/
 | Arquivo | Quem gera | Uma linha por |
 | --- | --- | --- |
 | `modelos_<dataset>_<C1, C2 ou P5>.csv` | F2 | modelo |
-| `curvas_<dataset>_<C1, C2, C3 ou P5>.csv` | F3 (C1, C2) e F4 (C3, P5) | par × conjunto × α |
-| `barreiras_<dataset>_<C1, C2, C3 ou P5>.csv` | F3 (C1, C2) e F4 (C3, P5) | par × conjunto |
+| `curvas_<dataset>_<C1, C2, C3, C4 ou P5>.csv` | F3 (C1, C2), F4 (C3, P5) e F2 (C4) | par × conjunto × α |
+| `barreiras_<dataset>_<C1, C2, C3, C4 ou P5>.csv` | F3 (C1, C2), F4 (C3, P5) e F2 (C4) | par × conjunto |
 | `comite_<dataset>.csv` | F3 | par de C1 |
 
-Unidades: perda = entropia cruzada média (nats); acurácia de 0 a 1; `barreira_erro_pp` em pontos percentuais. `conjunto` é `teste` ou `treino` (amostra fixa de 10 mil imagens do treino). Nos arquivos de P5, a coluna `condicao` vale `P5-C1` (sem alinhamento) ou `P5-C3` (com alinhamento).
+Unidades: perda = entropia cruzada média (nats); acurácia de 0 a 1; `barreira_erro_pp` em pontos percentuais. `conjunto` é `teste` ou `treino` (amostra fixa de 10 mil imagens do treino). Nos arquivos de P5, a coluna `condicao` vale `P5-C1` (sem alinhamento) ou `P5-C3` (com alinhamento). Na C4, `alpha` é o parâmetro t da curva, e as colunas `_media` se referem ao ponto do meio da curva, não à média dos pesos.
 
 ## Relatório
 
