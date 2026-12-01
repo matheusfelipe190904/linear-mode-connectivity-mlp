@@ -1,11 +1,14 @@
-"""Contrato da F2 (src/treino.py). Fica PENDENTE até as funções serem implementadas."""
+"""Contrato da F2 (src/treino.py)."""
 
 import dataclasses
 
+import pytest
 import torch
 
+from src import config, treino
 from src.config import TREINO
 from src.treino import treinar_modelo
+from src.utils import checkpoint_existe, ler_tabelas
 
 CFG_CURTA = dataclasses.replace(TREINO, epocas=3, tamanho_lote=50)
 
@@ -59,3 +62,29 @@ def test_semente_dados_muda_o_resultado(dados_sinteticos):
 def test_nao_precisa_do_teste(dados_sinteticos):
     sem_teste = {k: v for k, v in dados_sinteticos.items() if not k.endswith("_teste")}
     treinar_modelo(spec(), sem_teste, CFG_CURTA)
+
+
+# --- treinar_condicao ------------------------------------------------------
+def test_treinar_condicao_salva_tudo_e_retoma(dados_sinteticos, monkeypatch):
+    dados = {**dados_sinteticos, "dataset": config.DATASET_PRINCIPAL}
+    tabela = treino.treinar_condicao("C1", dados, CFG_CURTA)
+    assert list(tabela["id"]) == [s["id"] for s in config.especificacoes("C1")]
+    assert set(config.COLUNAS["modelos"]) <= set(tabela.columns)
+    assert all(checkpoint_existe(id_modelo) for id_modelo in tabela["id"])
+    assert len(ler_tabelas("modelos", config.DATASET_PRINCIPAL)) == len(tabela)
+
+    # Rodar de novo (como depois de a sessão do Colab cair) só lê os checkpoints.
+    def nao_pode_treinar(*args, **kwargs):
+        raise AssertionError("treinou de novo um modelo que já tinha checkpoint")
+
+    monkeypatch.setattr(treino, "treinar_modelo", nao_pode_treinar)
+    de_novo = treino.treinar_condicao("C1", dados, CFG_CURTA)
+    assert de_novo["acuracia_teste"].tolist() == tabela["acuracia_teste"].tolist()
+
+
+def test_recusa_checkpoint_de_outra_config(dados_sinteticos):
+    # Um checkpoint de teste rápido na pasta compartilhada não pode virar modelo do experimento.
+    dados = {**dados_sinteticos, "dataset": config.DATASET_PRINCIPAL}
+    treino.treinar_condicao("C2", dados, CFG_CURTA)
+    with pytest.raises(ValueError, match="pré-registro"):
+        treino.treinar_condicao("C2", dados, dataclasses.replace(CFG_CURTA, epocas=4))

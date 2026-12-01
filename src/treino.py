@@ -1,42 +1,50 @@
-"""F2 · Treinamento — ESQUELETO, a preencher pelo responsável da frente.
+"""F2 · Treinamento (responsável: Matheus Felipe).
 
 O que esta frente entrega
   1. treinar_modelo: treina UM MLP a partir de uma especificação (sementes e largura).
   2. treinar_condicao: treina todos os modelos de C1, C2 ou P5, salva um checkpoint
      por modelo e a tabela modelos_<dataset>_<condicao>.csv (Tabela 1, seção 5).
 
-Já está pronto para usar
-  config.especificacoes(condicao, dataset)   lista de modelos, com as sementes
-  modelos.criar_mlp(largura, semente_init)    inicialização controlada pela semente
-  dados.iterar_lotes(X, y, lote, gerador)     ordem dos lotes controlada pelo gerador
-  modelos.avaliar / modelos.avaliar_pesos     perda e acurácia
-  utils.salvar_checkpoint, checkpoint_existe, carregar_checkpoint, salvar_tabela
+A ideia central desta frente é separar as duas fontes de aleatoriedade do treino:
+  semente_init   decide só os pesos iniciais (modelos.criar_mlp)
+  semente_dados  decide só a ordem dos minilotes (um torch.Generator próprio)
+É essa separação que permite à C2 (mesma inicialização, ordem diferente) isolar o
+efeito da ordem dos dados.
 
 Contrato verificado por tests/test_treino.py:  pytest tests/test_treino.py -rs
-Não mudem as assinaturas: o notebook 01 e a linha de comando abaixo dependem delas.
 """
 
 from __future__ import annotations
 
 import argparse
-import dataclasses  # noqa: F401  (útil para salvar a config nos metadados: dataclasses.asdict(cfg))
-import time  # noqa: F401
+import dataclasses
+import time
 
 import pandas as pd
-import torch  # noqa: F401
-import torch.nn.functional as F  # noqa: F401
+import torch
+import torch.nn.functional as F
 
 from src import config
 from src.config import TREINO, ConfigTreino
-from src.dados import carregar_dados, conjuntos_avaliacao, iterar_lotes  # noqa: F401
-from src.modelos import avaliar, avaliar_pesos, criar_mlp  # noqa: F401
-from src.utils import (  # noqa: F401
+from src.dados import carregar_dados, conjuntos_avaliacao, iterar_lotes
+from src.modelos import avaliar, avaliar_pesos, criar_mlp
+from src.utils import (
     carregar_checkpoint,
     checkpoint_existe,
+    configurar_determinismo,
     escolher_dispositivo,
     salvar_checkpoint,
     salvar_tabela,
 )
+
+
+def _criar_otimizador(modelo: torch.nn.Module, cfg: ConfigTreino) -> torch.optim.Optimizer:
+    if cfg.otimizador == "adam":
+        return torch.optim.Adam(modelo.parameters(), lr=cfg.taxa_aprendizado, weight_decay=cfg.decaimento_pesos)
+    if cfg.otimizador == "sgd":
+        return torch.optim.SGD(modelo.parameters(), lr=cfg.taxa_aprendizado, momentum=cfg.momento,
+                               weight_decay=cfg.decaimento_pesos)
+    raise ValueError(f'otimizador deve ser "adam" ou "sgd", não {cfg.otimizador!r}')
 
 
 def treinar_modelo(spec: dict, dados: dict, cfg: ConfigTreino = TREINO, dispositivo=None,
@@ -49,65 +57,118 @@ def treinar_modelo(spec: dict, dados: dict, cfg: ConfigTreino = TREINO, disposit
                    existirem, só para acompanhar o treino.
       cfg          hiperparâmetros (config.TREINO). Os testes passam uma versão curta.
       dispositivo  onde treinar; padrão = dispositivo de dados["X_treino"].
-      verbose      se True, imprime a perda a cada época.
+      verbose      se True, imprime a perda (e a acurácia de validação) a cada época.
 
     Retorno
       state_dict   pesos finais, com os tensores na CPU (prontos para utils.salvar_checkpoint).
-      historico    dicionário com pelo menos
-                     "perda_treino": lista com a perda média de cada época (len == cfg.epocas)
-                     "tempo_s": duração do treino, em segundos
-                   e, se houver validação, "acuracia_val": lista por época.
+      historico    "perda_treino" (lista, uma perda média por época), "tempo_s" e, se houver
+                   validação, "acuracia_val" (lista por época).
 
-    Passo a passo sugerido
-      1. modelo = criar_mlp(spec["largura"], spec["semente_init"], dispositivo)
-         A inicialização depende só de semente_init (em C2, todos os modelos usam a mesma).
-      2. gerador = torch.Generator().manual_seed(spec["semente_dados"])
-         UM gerador por modelo, criado uma vez e reutilizado em todas as épocas.
-      3. otimizador = torch.optim.Adam(modelo.parameters(), lr=cfg.taxa_aprendizado,
-                                        weight_decay=cfg.decaimento_pesos)
-         (se o grupo decidir por SGD: torch.optim.SGD(..., momentum=cfg.momento))
-      4. Para cada uma das cfg.epocas:
-           modelo.train()
-           para xb, yb em iterar_lotes(X_treino, y_treino, cfg.tamanho_lote, gerador):
-               perda = F.cross_entropy(modelo(xb), yb)
-               otimizador.zero_grad(); perda.backward(); otimizador.step()
-           guardar a perda média da época (média ponderada pelo tamanho de cada lote)
-           (opcional) avaliar(modelo, X_val, y_val)["acuracia"]
-      5. Devolver {k: v.detach().cpu() for k, v in modelo.state_dict().items()} e o histórico.
-
-    Cuidados
-      - Nunca usar X_teste/y_teste aqui: o teste não entra em nenhuma decisão.
-      - Não chamar torch.manual_seed nem usar sorteios do gerador global (torch.randperm sem
-        generator, DataLoader com shuffle=True). A única aleatoriedade do treino é a ordem dos
-        lotes, controlada por `gerador`; é isso que permite à C2 isolar o efeito da ordem.
-      - Treinar sempre as cfg.epocas completas, sem parada antecipada.
+    O teste nunca é usado aqui, e nada do treino sorteia com o gerador global: a única
+    aleatoriedade depois da inicialização é a ordem dos lotes, controlada por `gerador`.
     """
-    # TODO(F2): implementar seguindo o passo a passo acima.
-    raise NotImplementedError("F2: implementar treinar_modelo (ver a docstring)")
+    configurar_determinismo()
+    dispositivo = torch.device(dispositivo) if dispositivo is not None else dados["X_treino"].device
+    X, y = dados["X_treino"].to(dispositivo), dados["y_treino"].to(dispositivo)
+    tem_validacao = "X_val" in dados and "y_val" in dados
+    if tem_validacao:
+        X_val, y_val = dados["X_val"].to(dispositivo), dados["y_val"].to(dispositivo)
+
+    # 1. Pesos iniciais: dependem só de semente_init (em C2, todos os modelos usam a mesma).
+    modelo = criar_mlp(spec["largura"], spec["semente_init"], dispositivo)
+    # 2. Ordem dos lotes: um gerador por modelo, criado uma vez e reutilizado em todas as épocas.
+    gerador = torch.Generator().manual_seed(spec["semente_dados"])
+    # 3. Otimizador (Adam, pelo pré-registro).
+    otimizador = _criar_otimizador(modelo, cfg)
+
+    historico = {"perda_treino": []}
+    if tem_validacao:
+        historico["acuracia_val"] = []
+
+    inicio = time.perf_counter()
+    for epoca in range(1, cfg.epocas + 1):
+        modelo.train()
+        # A soma fica no dispositivo: chamar .item() a cada lote forçaria uma sincronização por passo.
+        soma_perdas = torch.zeros((), device=dispositivo)
+        for xb, yb in iterar_lotes(X, y, cfg.tamanho_lote, gerador):
+            perda = F.cross_entropy(modelo(xb), yb)
+            otimizador.zero_grad(set_to_none=True)
+            perda.backward()
+            otimizador.step()
+            soma_perdas += perda.detach() * len(yb)   # média ponderada: o último lote é menor
+        historico["perda_treino"].append(soma_perdas.item() / len(X))
+
+        linha = f"época {epoca:2d}/{cfg.epocas} | perda de treino {historico['perda_treino'][-1]:.4f}"
+        if tem_validacao:
+            historico["acuracia_val"].append(avaliar(modelo, X_val, y_val)["acuracia"])
+            linha += f" | acurácia de validação {historico['acuracia_val'][-1]:.4f}"
+        if verbose:
+            print(linha)
+    historico["tempo_s"] = time.perf_counter() - inicio
+
+    state_dict = {chave: tensor.detach().cpu() for chave, tensor in modelo.state_dict().items()}
+    return state_dict, historico
+
+
+def _conferir_checkpoint(spec: dict, metadados: dict, config_atual: dict) -> None:
+    """Garante que um checkpoint reaproveitado tem as mesmas sementes e hiperparâmetros.
+
+    A pasta do Drive é compartilhada: um teste rápido (com poucas épocas, por exemplo)
+    gravado ali não pode ser confundido com um modelo do experimento.
+    """
+    divergencias = [campo for campo in ("largura", "semente_init", "semente_dados")
+                    if metadados.get(campo) != spec[campo]]
+    if metadados.get("config") != config_atual:
+        divergencias.append("config de treino")
+    if divergencias:
+        raise ValueError(
+            f"O checkpoint {spec['id']} não bate com o pré-registro ({', '.join(divergencias)}). "
+            "Apague esse arquivo da pasta de checkpoints ou rode com sobrescrever=True."
+        )
 
 
 def treinar_condicao(condicao: str, dados: dict, cfg: ConfigTreino = TREINO, dispositivo=None,
                      sobrescrever: bool = False) -> pd.DataFrame:
     """Treina todos os modelos de uma condição ("C1", "C2" ou "P5") e gera a Tabela 1.
 
-    Precisa ser RETOMÁVEL: se a sessão do Colab cair, rodar de novo pula os modelos
-    cujo checkpoint já existe (a menos que sobrescrever=True).
+    É RETOMÁVEL: se a sessão do Colab cair, rodar de novo pula os modelos cujo checkpoint
+    já existe (a menos que sobrescrever=True). Cada checkpoint é salvo logo depois do treino
+    do seu modelo. Checkpoints com outras sementes ou outra config são recusados.
 
-    Para cada spec em config.especificacoes(condicao, dados["dataset"]):
-      1. Se checkpoint_existe(spec["id"]) e não sobrescrever: state_dict, metadados =
-         carregar_checkpoint(spec["id"]) e pular o treino (o tempo vem dos metadados).
-      2. Senão: state_dict, historico = treinar_modelo(spec, dados, cfg, dispositivo) e
-         salvar_checkpoint(spec["id"], state_dict, {**spec, "historico": historico,
-         "config": dataclasses.asdict(cfg)}) logo em seguida, antes do próximo modelo.
-      3. Avaliar nos dois conjuntos de dados.conjuntos_avaliacao(dados): "teste" e "treino"
-         (avaliar_pesos(state_dict, X, y), com X já no dispositivo).
-      4. Montar uma linha com as colunas de config.COLUNAS["modelos"].
-
-    Ao final: salvar_tabela(df, "modelos", dados["dataset"], condicao) e devolver df.
-    Dica: imprimir id, acurácia de teste e tempo de cada modelo, para acompanhar no Colab.
+    Para cada modelo, avalia nos conjuntos de teste e de treino (amostra fixa de 10 mil
+    imagens) e devolve/salva uma linha com as colunas de config.COLUNAS["modelos"].
     """
-    # TODO(F2): implementar seguindo o passo a passo acima.
-    raise NotImplementedError("F2: implementar treinar_condicao (ver a docstring)")
+    dispositivo = torch.device(dispositivo) if dispositivo is not None else dados["X_treino"].device
+    especificacoes = config.especificacoes(condicao, dados["dataset"])
+    conjuntos = conjuntos_avaliacao(dados)
+    config_atual = dataclasses.asdict(cfg)
+
+    linhas = []
+    for numero, spec in enumerate(especificacoes, start=1):
+        if checkpoint_existe(spec["id"]) and not sobrescrever:
+            state_dict, metadados = carregar_checkpoint(spec["id"], dispositivo)
+            _conferir_checkpoint(spec, metadados, config_atual)
+            tempo, origem = metadados["historico"]["tempo_s"], "do checkpoint"
+        else:
+            state_dict, historico = treinar_modelo(spec, dados, cfg, dispositivo)
+            salvar_checkpoint(spec["id"], state_dict, {**spec, "historico": historico, "config": config_atual})
+            tempo, origem = historico["tempo_s"], "treinado agora"
+
+        teste = avaliar_pesos(state_dict, *conjuntos["teste"])
+        treino = avaliar_pesos(state_dict, *conjuntos["treino"])
+        linhas.append({
+            **spec,
+            "perda_teste": teste["perda"], "acuracia_teste": teste["acuracia"],
+            "perda_treino": treino["perda"], "acuracia_treino": treino["acuracia"],
+            "tempo_s": tempo,
+        })
+        print(f"[{numero:2d}/{len(especificacoes)}] {spec['id']}: acurácia de teste {teste['acuracia']:.4f} "
+              f"| {tempo:5.1f} s ({origem})")
+
+    tabela = pd.DataFrame(linhas)
+    caminho = salvar_tabela(tabela, "modelos", dados["dataset"], condicao)
+    print(f"Tabela salva em {caminho}")
+    return tabela
 
 
 def main() -> None:
