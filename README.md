@@ -77,7 +77,9 @@ linear-mode-connectivity-mlp/
 ├── notebooks/           00 a 05: só chamam as funções de src/
 ├── tests/               contrato de cada frente (pytest)
 ├── resultados/          versões finais das tabelas e figuras (a F5 copia no fim)
-└── scripts/             configurar_usuario.py
+├── scripts/             configurar_usuario.py
+├── docs/                revisão bibliográfica (F1)
+└── apresentacao/        slides de cada frente no padrão INF/UFG (f1-motivacao/)
 ```
 
 ## Contrato entre as frentes

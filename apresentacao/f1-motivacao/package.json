@@ -1,0 +1,11 @@
+{
+  "name": "f1-motivacao-slides",
+  "private": true,
+  "description": "Slides da F1 (introdução, motivação, trabalhos semelhantes, pergunta e hipóteses) no padrão INF/UFG",
+  "scripts": {
+    "build": "python assets.py && node build_pptx.js"
+  },
+  "dependencies": {
+    "pptxgenjs": "^4.0.1"
+  }
+}

@@ -68,7 +68,7 @@ O comitê (média das saídas) é a referência de desempenho: ele quase sempre 
 - **Pergunta:** a partir de que ponto do treino o resultado fica "estável" ao ruído do SGD (ordem dos dados e aumento de dados)?
 - **Método:** treinam duas cópias da mesma rede a partir de um mesmo ponto, com ruídos diferentes, e medem a barreira de erro na reta entre elas ("análise de instabilidade").
 - **Resultado:** redes pequenas no MNIST (LeNet) são estáveis já desde a inicialização. Redes maiores só ficam estáveis a partir de um ponto no início do treino.
-- **Ligação conosco:** **a C2 é a análise de instabilidade a partir da inicialização** num MLP. A definição de barreira de erro e a ideia de um limiar para chamar de "conectado" vêm daqui.
+- **Ligação conosco:** **a C2 é a análise de instabilidade a partir da inicialização** num MLP. A barreira de erro e a ideia de chamar de "conectados" os pares com barreira aproximadamente zero vêm daqui; o limiar de 2 p.p. é uma tolerância prática definida pelo grupo, não um número do artigo.
 
 **Altıntaş, Bachmann, Noci e Hofmann (2023).** *Disentangling linear mode-connectivity* (NeurIPS 2023 Workshop UniReps). [arXiv:2312.09832](https://arxiv.org/abs/2312.09832)
 - **Pergunta:** que fatores (arquitetura, otimização, dados) fazem a conectividade linear aparecer ou sumir?

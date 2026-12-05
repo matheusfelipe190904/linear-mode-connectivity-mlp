@@ -21,3 +21,7 @@ checkpoints/
 Thumbs.db
 .vscode/
 .idea/
+
+# Slides: recursos gerados e dependências do Node (o .pptx final é versionado)
+apresentacao/*/build/
+node_modules/
