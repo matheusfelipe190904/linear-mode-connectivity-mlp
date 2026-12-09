@@ -1,0 +1,6 @@
+hipotese,comparacao,unidade,estimativa,ic_inf,ic_sup,decisao,observacao
+H1,barreira de perda de C1,nats,1.9157498336791992,1.9044522154006958,1.9262040157165525,confirmada,barreira de erro média de C1 = 67.97 p.p.; acurácia do modelo médio 0.3004 x extremos 0.9801
+H2,"C1 − C2 (barreira de perda, independentes)",nats,1.9017474743652343,1.8850309028900145,1.9165261035980226,confirmada,barreira de erro média de C2 = 0.80 p.p. (limiar 2 p.p.)
+H3,"C1 − C3 (barreira de perda, pareada)",nats,1.9157498336791992,1.9044522154006958,1.9262040157165525,confirmada,10 pares; barreira de erro média de C3 = 0.01 p.p.
+H4,"comitê − modelo médio de C3 (acurácia, pareada)",acurácia (0–1),0.0021599789524078482,0.0013899853591919243,0.002969977906703943,confirmada,10 pares; acurácia do comitê 0.9843 x modelo médio alinhado 0.9822
+H5,"C1 − C4 (barreira de perda, pareada)",nats,1.9021999797973634,1.8886320285202025,1.9147318304367065,confirmada,10 pares; barreira de erro média de C4 = 0.21 p.p. (limiar 2 p.p.)

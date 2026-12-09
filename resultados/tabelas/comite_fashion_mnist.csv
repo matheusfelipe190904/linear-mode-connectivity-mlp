@@ -1,0 +1,11 @@
+dataset,largura,par,id_a,id_b,perda_comite,acuracia_comite
+fashion_mnist,512,0,fashion_mnist-C1-m00,fashion_mnist-C1-m01,0.35610541701316833,0.8999999761581421
+fashion_mnist,512,1,fashion_mnist-C1-m02,fashion_mnist-C1-m03,0.3505840301513672,0.9004999995231628
+fashion_mnist,512,2,fashion_mnist-C1-m04,fashion_mnist-C1-m05,0.3596212565898895,0.8991999626159668
+fashion_mnist,512,3,fashion_mnist-C1-m06,fashion_mnist-C1-m07,0.357574999332428,0.899399995803833
+fashion_mnist,512,4,fashion_mnist-C1-m08,fashion_mnist-C1-m09,0.36474868655204773,0.8995999693870544
+fashion_mnist,512,5,fashion_mnist-C1-m10,fashion_mnist-C1-m11,0.3637408912181854,0.899399995803833
+fashion_mnist,512,6,fashion_mnist-C1-m12,fashion_mnist-C1-m13,0.3462141156196594,0.899399995803833
+fashion_mnist,512,7,fashion_mnist-C1-m14,fashion_mnist-C1-m15,0.37181565165519714,0.8983999490737915
+fashion_mnist,512,8,fashion_mnist-C1-m16,fashion_mnist-C1-m17,0.3683337867259979,0.8985999822616577
+fashion_mnist,512,9,fashion_mnist-C1-m18,fashion_mnist-C1-m19,0.358862966299057,0.8999999761581421

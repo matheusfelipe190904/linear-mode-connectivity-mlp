@@ -28,7 +28,7 @@ O modelo médio também é comparado ao comitê dos dois modelos (média das sa�
 | F4 · Alinhamento | Ivo | `src/alinhamento.py` | `03_alinhamento.ipynb` |
 | F5 · Análise e integração | Luccas José | `src/analise.py` | `04_analise.ipynb` e `00_visao_geral.ipynb` |
 
-Os módulos comuns (`config`, `dados`, `modelos`, `utils`) já estão prontos. Os das frentes são esqueletos: cada função tem a docstring com o passo a passo e um teste que diz quando ela está pronta. Fluxo de trabalho e checklists em [CONTRIBUTING.md](CONTRIBUTING.md).
+Todas as frentes estão implementadas: cada função tem a docstring com o passo a passo e um teste em `tests/`. Fluxo de trabalho e checklists em [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Como rodar
 
@@ -101,7 +101,7 @@ Unidades: perda = entropia cruzada média (nats); acurácia de 0 a 1; `barreira_
 
 ## Relatório
 
-_(Preenchido no fim, com as mesmas cinco seções da apresentação.)_
+As mesmas cinco seções da apresentação.
 
 ### 1. Pergunta de Pesquisa
 
@@ -191,15 +191,71 @@ As tabelas e figuras são geradas pelo notebook [04_analise.ipynb](notebooks/04_
 | `figuras/figura2_acuracias_<dataset>.png` | Figura 2 · acurácia por par de A, B, modelos médios e comitê |
 | `figuras/figura3_largura_fashion_mnist.png` | Figura 3 · barreira em função da largura, antes e depois do alinhamento |
 
-_(Números finais: colar aqui as Tabelas 2 e 3 da seção 4 do notebook 04.)_
+Todos os números abaixo são do **conjunto de teste**, com IC de 95% por bootstrap sobre os 10 pares de cada condição.
+
+**Sanidade (Tabela 1).** Os modelos dos extremos são comparáveis. No Fashion-MNIST, os 20 modelos de C1 acertam de 88,5% a 89,4% (média 89,0%), e os 20 de C2, de 88,6% a 89,4%. No MNIST, todos ficam entre 97,1% e 98,5%.
+
+**Barreiras (Tabela 2, Fashion-MNIST).** Os modelos A e B acertam 89,0% em média, e o comitê, 89,9%.
+
+| Condição | Barreira de perda | Barreira de erro (p.p.) | Acurácia do modelo médio | Pares conectados (< 2 p.p.) |
+| --- | --- | --- | --- | --- |
+| C1 · inicializações diferentes | 1,42 [1,38; 1,46] | 41,9 [39,3; 44,5] | 47,2% | 0 de 10 |
+| C2 · mesma inicialização | 0,007 [0,000; 0,019] | 3,2 [2,7; 3,7] | 85,8% | 0 de 10 |
+| C3 · C1 alinhado | 0,000 [0,000; 0,000] | 0,26 [0,11; 0,43] | 88,9% | 10 de 10 |
+| C4 · curva de Bézier | 0,079 [0,064; 0,093] | 0,54 [0,30; 0,84] | 88,7% (ponto t = 0,5) | 10 de 10 |
+
+![Figura 1: perda e erro de teste ao longo do caminho entre A e B](resultados/figuras/figura1_curvas_fashion_mnist.png)
+
+**Hipóteses (Tabela 3).**
+
+| Hipótese | Comparação | Fashion-MNIST | MNIST | Decisão |
+| --- | --- | --- | --- | --- |
+| H1 | Barreira de perda de C1 | 1,42 [1,38; 1,46] | 1,92 [1,90; 1,93] | Confirmada nos dois |
+| H2 | C1 − C2 na barreira de perda, e barreira de erro de C2 < 2 p.p. | 1,41 [1,37; 1,45]; C2 com 3,2 p.p. | 1,90 [1,89; 1,92]; C2 com 0,8 p.p. | **Não confirmada** no Fashion-MNIST; confirmada no MNIST |
+| H3 | C1 − C3 na barreira de perda (pareada) | 1,42 [1,38; 1,46] | 1,92 [1,90; 1,93] | Confirmada nos dois |
+| H4 | Comitê − modelo médio de C3 na acurácia (pareada) | +1,0 p.p. [0,9; 1,2] | +0,2 p.p. [0,1; 0,3] | Confirmada nos dois |
+| H5 | C1 − C4 na barreira de perda (pareada), e barreira de erro de C4 < 2 p.p. | 1,34 [1,30; 1,38]; C4 com 0,5 p.p. | 1,90 [1,89; 1,91]; C4 com 0,2 p.p. | Confirmada nos dois |
+
+![Figura 2: acurácia por par dos extremos, dos modelos médios e do comitê](resultados/figuras/figura2_acuracias_fashion_mnist.png)
+
+**Largura (P5, Fashion-MNIST, 3 pares por largura).** Sem alinhamento, a barreira de erro fica entre 31 e 51 p.p. em todas as larguras, sem tendência. Com alinhamento, ela cai de 4,0 p.p. (64 neurônios) para 1,0 (128), 0,6 (256 e 512) e 0,4 p.p. (1024); a barreira de perda só é positiva em 64 (0,08).
+
+![Figura 3: barreira em função da largura, antes e depois do alinhamento](resultados/figuras/figura3_largura_fashion_mnist.png)
+
+**Apoio: conjunto de treino.** Na amostra de 10 mil imagens de treino, as barreiras são maiores: 6,2 p.p. de erro em C2 e 1,9 p.p. em C3 (perda 0,08). No teste, o modelo médio alinhado tem perda menor que a dos extremos (0,35 contra 0,46), com a mesma acurácia.
 
 ### 5. Conclusões
 
-_(A partir da Tabela 3, seguindo os critérios de interpretação pré-registrados na seção 6 da proposta.)_
+**Resposta à pergunta.** Depende de onde os modelos começam.
+- **Inicializações diferentes:** a média direta dos pesos não funciona. O modelo médio cai de 89% para 47% de acurácia (H1).
+- **Mesma inicialização:** quase funciona. A perda não tem barreira, mas o modelo médio erra 3,2 p.p. a mais no Fashion-MNIST, acima do limiar de 2 p.p. fixado antes (H2 não confirmada). No MNIST, mais fácil, são 0,8 p.p. (H2 confirmada).
+- **Depois de alinhar os neurônios:** funciona. O modelo médio acerta 88,9%, a 0,1 p.p. dos modelos originais (H3).
+- **Sem alinhar, mas fora da reta:** existem modelos intermediários bons. O ponto do meio da curva de Bézier acerta 88,7% (H5).
+
+**Leitura pelos cenários pré-registrados** (seção 6 da proposta):
+- **H1 confirmada:** a reta entre modelos independentes passa por regiões de perda alta.
+- **H2 não confirmada no Fashion-MNIST:** partindo dos mesmos pesos, a ordem dos dados basta para afastar um pouco os modelos. Eles ficam na mesma região de perda baixa (barreira de perda ≈ 0), mas não perto o bastante para a média manter a acurácia. No MNIST, ficam conectados, como em Frankle et al. (2020).
+- **H3 confirmada:** quase toda a barreira vem da simetria de permutação, e o alinhamento funciona melhor em redes mais largas (P5), como em Ainsworth, Hayase e Srinivasa (2023).
+- **H4 confirmada:** o comitê ainda ganha 1,0 p.p., mas roda dois modelos a cada previsão; a média alinhada roda um.
+- **H5 confirmada:** para a pergunta original do grupo, a resposta é sim. Os modelos intermediários de perda baixa existem, por um caminho curvo.
+
+**Limitações.**
+- Uma família de rede (MLP sem BatchNorm) e dois conjuntos de dados simples.
+- Um otimizador (Adam) e um conjunto de hiperparâmetros. Altıntaş et al. (2023) relatam que o Adam prejudica a conectividade linear.
+- 10 pares por condição e 3 por largura na P5.
+- O *weight matching* é uma heurística.
+- A C4 testa uma única família de curvas (Bézier quadrática).
+- O limiar de 2 p.p. foi definido pelo grupo.
+
+**Próximos passos.**
+- Repetir com SGD.
+- Curvas entre modelos já alinhados e com mais pontos de controle.
+- Redes convolucionais com BatchNorm, com a correção REPAIR (Jordan et al., 2023).
+- Média de mais de dois modelos.
 
 ### Resumo (passo 10 da Neuromatch)
 
-Um parágrafo corrido que responda, sem as letras: (A) qual é o fenômeno; (B) qual é a pergunta científica central; (C) qual era a hipótese; (D) como a modelagem funcionou; (E) o que encontramos; (F) o que podemos concluir; (G) quais são as limitações e os próximos passos.
+Redes treinadas com sementes diferentes chegam a desempenhos iguais com pesos muito diferentes. Perguntamos se dois desses modelos podem ser combinados pela média dos pesos sem perder desempenho. Esperávamos que a média falhasse entre inicializações diferentes e funcionasse com a mesma inicialização ou depois de alinhar os neurônios por permutação, e que houvesse um caminho curvo de perda baixa entre modelos independentes. Treinamos 104 MLPs no Fashion-MNIST e no MNIST, com sementes separadas para a inicialização e para a ordem dos dados. Para 10 pares por condição, medimos a perda e o erro de teste em 21 pontos da reta entre os pesos, antes e depois do *weight matching*, treinamos uma curva de Bézier entre os mesmos pares e comparamos o modelo médio com o comitê. No Fashion-MNIST, a média de modelos independentes acerta 47%, contra 89% dos originais; com a mesma inicialização, 85,8%, uma barreira de 3,2 p.p., acima do limiar de 2 p.p.; depois do alinhamento, 88,9%; o meio da curva, 88,7%; e o comitê, 89,9%. A barreira vem quase toda da simetria de permutação: alinhados, ou por um caminho curvo, os modelos ficam conectados, e o comitê ainda ganha 1 p.p. ao custo de rodar dois modelos. Os resultados valem para um MLP pequeno, dois conjuntos simples e um otimizador (Adam); os próximos passos são testar o SGD, redes convolucionais com BatchNorm e curvas entre modelos alinhados.
 
 ## Uso de ferramentas de IA
 
@@ -208,7 +264,9 @@ O plano de ensino aplica o [Guia de Integridade Acadêmica da UFG](https://ufg.b
 - Proposta de pesquisa e esqueleto inicial deste repositório: elaborados com auxílio do Claude (Anthropic).
 - F1 (Revisão e motivação): busca e conferência das referências, rascunho da revisão bibliográfica, das seções 1 e 2 deste README e dos slides da F1 feitos com auxílio do Claude (Anthropic). Todas as referências foram conferidas na fonte, e o texto foi revisado pelo responsável.
 - F5 (Análise e integração): implementação de `src/analise.py`, dos testes em `tests/test_analise_relatorio.py`, do notebook 04 e da seção 3 deste README feita com auxílio do Claude (Anthropic) e revisada pelo responsável.
-- _(cada frente completa)_
+- F2 (Treinamento e curva de Bézier): implementação de `src/treino.py`, `src/curvas.py`, dos testes e dos notebooks 01 e 05 feita com auxílio do Claude (Anthropic) e revisada pelo responsável.
+- Seções 4 e 5 e resumo deste README, notebook 00, tabelas e figuras finais em `resultados/` e slides de Metodologia, Resultados e Conclusões: rascunho com auxílio do Claude (Anthropic), revisado pelo grupo.
+- F3 e F4: _(André e Ivo completam)_
 
 ## Referências principais
 
