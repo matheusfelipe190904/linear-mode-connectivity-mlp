@@ -71,9 +71,9 @@ linear-mode-connectivity-mlp/
 │   ├── utils.py         comum (pronto): dispositivo, checkpoints, tabelas e figuras
 │   ├── treino.py        F2 (pronto)
 │   ├── curvas.py        C4, curva de Bézier (pronto)
-│   ├── interpolacao.py  F3 (esqueleto)
-│   ├── alinhamento.py   F4 (esqueleto)
-│   └── analise.py       F5 (esqueleto)
+│   ├── interpolacao.py  F3 (pronto)
+│   ├── alinhamento.py   F4 (pronto)
+│   └── analise.py       F5 (pronto)
 ├── notebooks/           00 a 05: só chamam as funções de src/
 ├── tests/               contrato de cada frente (pytest)
 ├── resultados/          versões finais das tabelas e figuras (a F5 copia no fim)
@@ -154,9 +154,48 @@ Fichamento completo, tabela "trabalho × condição" e referências conferidas: 
 
 ### 3. Metodologia
 
+**Dados.** Fashion-MNIST (principal) e MNIST (verificação): 60 mil imagens de treino e 10 mil de teste, 28 × 28 em tons de cinza, 10 classes. Separamos 5 mil imagens do treino para validação (só no piloto), normalizamos os pixels e achatamos cada imagem em 784 posições. Sem aumento de dados. O teste não entra em nenhuma escolha.
+
+**Modelo e treino.** MLP 784 → 512 → 512 → 512 → 10 com ReLU e sem BatchNorm (cerca de 0,93 milhão de parâmetros), Adam com taxa 1e-3, lote de 128, 20 épocas, sem decaimento de pesos e sem parada antecipada. Os mesmos hiperparâmetros valem em todas as condições. A semente da inicialização e a da ordem dos dados são controladas por geradores separados.
+
+**Condições.** Cada uma tem 10 pares disjuntos de modelos.
+
+| Condição | Modelos | O que é medido |
+| --- | --- | --- |
+| C1 | 20 modelos, inicializações e ordens dos dados diferentes | Reta entre A e B |
+| C2 | 20 modelos, mesma inicialização, ordens dos dados diferentes | Reta entre A e B |
+| C3 | Pares de C1, sem treino novo | Reta entre A e B depois de alinhar os neurônios de B aos de A |
+| C4 | Pares de C1, um ponto de controle treinado por par | Curva de Bézier quadrática entre A e B |
+| P5 | 3 pares por largura (64, 128, 256, 512 e 1024) | Reta antes e depois do alinhamento |
+
+**Caminho linear e barreira.** Para cada par, avaliamos θ(α) = (1 − α)·θ_A + α·θ_B em 21 valores de α (0; 0,05; …; 1), no teste inteiro e numa amostra fixa de 10 mil imagens do treino. O modelo médio é θ(0,5). A barreira é o maior excesso de perda (ou de erro, em p.p.) sobre a reta entre as perdas dos extremos (seção 1).
+
+**Alinhamento por permutação (C3).** *Weight matching* (Ainsworth, Hayase e Srinivasa, 2023): para cada camada oculta, buscamos a permutação dos neurônios de B que maximiza a semelhança entre os pesos dos dois modelos. Com as outras camadas fixas, cada permutação é um problema de atribuição linear (algoritmo húngaro, `scipy.optimize.linear_sum_assignment`); repetimos por descida coordenada até nenhuma permutação mudar. Em todo par, um teste automático confere que o B permutado calcula a mesma função que o original.
+
+**Curva de Bézier (C4).** φ(t) = (1 − t)²·θ_A + 2t(1 − t)·θ_c + t²·θ_B, com os extremos fixos (Garipov et al., 2018). Só o ponto de controle θ_c é treinado, para minimizar a perda média ao longo da curva: a cada minilote sorteia-se um t uniforme. θ_c começa no meio da reta, então o treino parte do caminho linear e o entorta. A curva não usa alinhamento.
+
+**Comitê.** Média das probabilidades de saída (softmax) dos dois modelos do par (Bishop e Bishop, 2024, eq. 9.42), comparada com A, B, o modelo médio sem alinhamento (C1) e o alinhado (C3).
+
+**Avaliação.** A métrica principal é a barreira de perda de teste; barreira de erro, acurácia do modelo médio, acurácia do comitê e barreira no treino são métricas de apoio. A incerteza é um IC de 95% por bootstrap percentil sobre os 10 pares, com 10 mil reamostragens. C1 × C3, C1 × C4 e comitê × modelo médio são comparações pareadas (mesmos pares, reamostra-se a diferença); C1 × C2 não é pareada (cada condição é reamostrada separadamente). Tudo isso está em `src/analise.py`, e `analise.gerar_relatorio(dataset)` gera as tabelas e figuras de um dataset.
+
 ### 4. Resultados
 
+As tabelas e figuras são geradas pelo notebook [04_analise.ipynb](notebooks/04_analise.ipynb) a partir das tabelas das frentes e ficam em [resultados/](resultados/):
+
+| Arquivo | Conteúdo |
+| --- | --- |
+| `tabelas/tabela1_modelos_<dataset>.csv` | Tabela 1 · acurácia de teste dos modelos por condição e largura |
+| `tabelas/tabela2_barreiras_<dataset>.csv` | Tabela 2 · barreiras de perda e de erro com IC de 95% e acurácia do modelo médio |
+| `tabelas/tabela3_hipoteses_<dataset>.csv` | Tabela 3 · estimativa, IC e decisão de H1 a H5 |
+| `figuras/figura1_curvas_<dataset>.png` | Figura 1 · perda e erro em função de α para C1 a C4 |
+| `figuras/figura2_acuracias_<dataset>.png` | Figura 2 · acurácia por par de A, B, modelos médios e comitê |
+| `figuras/figura3_largura_fashion_mnist.png` | Figura 3 · barreira em função da largura, antes e depois do alinhamento |
+
+_(Números finais: colar aqui as Tabelas 2 e 3 da seção 4 do notebook 04.)_
+
 ### 5. Conclusões
+
+_(A partir da Tabela 3, seguindo os critérios de interpretação pré-registrados na seção 6 da proposta.)_
 
 ### Resumo (passo 10 da Neuromatch)
 
@@ -168,6 +207,7 @@ O plano de ensino aplica o [Guia de Integridade Acadêmica da UFG](https://ufg.b
 
 - Proposta de pesquisa e esqueleto inicial deste repositório: elaborados com auxílio do Claude (Anthropic).
 - F1 (Revisão e motivação): busca e conferência das referências, rascunho da revisão bibliográfica, das seções 1 e 2 deste README e dos slides da F1 feitos com auxílio do Claude (Anthropic). Todas as referências foram conferidas na fonte, e o texto foi revisado pelo responsável.
+- F5 (Análise e integração): implementação de `src/analise.py`, dos testes em `tests/test_analise_relatorio.py`, do notebook 04 e da seção 3 deste README feita com auxílio do Claude (Anthropic) e revisada pelo responsável.
 - _(cada frente completa)_
 
 ## Referências principais
