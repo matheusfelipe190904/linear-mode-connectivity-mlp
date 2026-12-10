@@ -1,6 +1,6 @@
 # Roteiro da F1: fenômeno, pergunta, por que a média falha, literatura, lacuna e hipóteses
 
-Apresentador: Yago Coqueiro · 6 minutos · cerca de 750 palavras, 5 min 45 s a 130 palavras por minuto.
+Apresentador: Yago Coqueiro · 6 minutos · cerca de 760 palavras, 5 min 50 s a 130 palavras por minuto.
 
 O texto de cada slide abaixo vai para as notas do apresentador no `.pptx`: o `build_pptx.js` lê este arquivo. Não é para decorar. Use como guia e fale com as suas palavras. Os tempos são o ponto em que o slide deve terminar.
 
@@ -10,33 +10,35 @@ O texto de cada slide abaixo vai para as notas do apresentador no `.pptx`: o `bu
 
 Boa tarde. Somos o grupo da média de pesos. Eu começo com a motivação e a pergunta de pesquisa; depois o Matheus mostra a metodologia, o André e o Ivo, as técnicas, e o Luccas, os resultados.
 
-## Slide 1 · Treine a mesma rede duas vezes (até 1:20)
+## Slide 1 · Treine a mesma rede duas vezes (até 1:25)
 
-A tarefa é classificar imagens de roupas do Fashion-MNIST em dez classes, com um MLP de três camadas ocultas de 512 neurônios. Treinamos essa rede duas vezes, mudando só a semente: o número que fixa os pesos iniciais e a ordem em que as imagens são vistas no treino. A rede A acerta 89,4% do teste e a rede B, 89,0%. Nos 20 modelos que treinamos assim, a acurácia vai de 88,5% a 89,4%. O desempenho é praticamente o mesmo, mas os 932 mil pesos de A e de B são completamente diferentes. Na figura, cada ponto representa um conjunto de pesos e a cor é a perda: A e B são dois mínimos distintos. O ponto do meio da reta entre eles é a média dos pesos. A questão é como esse modelo se sai.
+A tarefa é classificar imagens de roupas do Fashion-MNIST em dez classes, com um MLP de três camadas ocultas de 512 neurônios. Treinamos essa rede duas vezes, mudando só as sementes: os números que fixam os sorteios do treino, uma para os pesos iniciais e outra para a ordem em que as imagens são vistas. A rede A acerta 89,4% do teste e a rede B, 89,0%. Nos 20 modelos que treinamos assim, a acurácia vai de 88,5% a 89,4%. O desempenho é praticamente o mesmo, mas os 932 mil pesos de A e de B são completamente diferentes. Na figura, cada ponto representa um conjunto de pesos e a cor é a perda: A e B são dois mínimos distintos. O ponto do meio da reta entre eles é a média dos pesos. A questão é como esse modelo se sai.
 
 ## Slide 2 · Pergunta central (até 2:25)
 
 Essa é a nossa pergunta central: dois modelos treinados com sementes diferentes podem ser combinados pela média dos pesos sem perder desempenho? Hoje há duas formas de juntar A e B. A primeira é o comitê: rodamos as duas redes e tiramos a média das probabilidades que elas dão a cada classe. Funciona, mas cada previsão custa duas redes. A segunda é a média dos pesos: somamos os pesos de A e B posição a posição e dividimos por dois. Sai uma rede só, com o custo de uma. A média dos pesos já é usada na prática: no aprendizado federado, o servidor faz a média dos pesos de modelos treinados em aparelhos diferentes, o FedAvg; e nas *model soups*, a média de ajustes de um mesmo modelo pré-treinado melhora a acurácia sem custo extra.
 
-## Slide 3 · Por que a média pode falhar (até 3:20)
+## Slide 3 · Por que a média pode falhar (até 3:25)
 
 Mas há um motivo para a média falhar. Dentro de uma camada, a ordem dos neurônios não importa: se eu trocar dois neurônios de posição, junto com os pesos que entram e saem deles, a rede calcula exatamente a mesma função. O Bishop chama isso de simetria no espaço de pesos. Com 512 neurônios, são 512 fatorial ordenações equivalentes por camada, um número com 1.167 dígitos. Então a rede B pode ter aprendido os mesmos detectores da rede A em outra ordem, e a média posição a posição mistura neurônios que detectam coisas diferentes. Isso já aparecia no artigo do FedAvg, em 2017: a média de dois MLPs no MNIST era ruim quando eles começavam de pesos diferentes e boa quando começavam dos mesmos.
 
-## Slide 4 · O que a literatura já mostrou (até 4:15)
+## Slide 4 · O que a literatura já mostrou (até 4:25)
 
-A literatura já respondeu partes dessa pergunta. Em 2017, o FedAvg mostrou o contraste entre inicializações diferentes e iguais. Em 2018, Garipov e colegas mostraram que entre dois mínimos existe uma curva de perda baixa: os modelos intermediários bons existem, só que fora da reta. Em 2020, Frankle e colegas mostraram que redes pequenas que partem dos mesmos pesos ficam ligadas pela reta, mesmo vendo os dados em ordens diferentes. Em 2022, Entezari e colegas conjecturaram que, levando em conta as permutações, quase toda barreira desaparece. E em 2023, o Git Re-Basin, de Ainsworth e colegas, reordenou os neurônios de B para combinarem com os de A antes da média, e a barreira praticamente zerou, principalmente em redes largas.
+A literatura já respondeu partes dessa pergunta. Em 2017, o FedAvg mostrou o contraste entre inicializações diferentes e iguais. Em 2018, Garipov e colegas mostraram que entre dois mínimos existe uma curva de perda baixa: os modelos intermediários bons existem, só que fora da reta. Em 2020, Frankle e colegas mostraram que, em redes pequenas que partem dos mesmos pesos, a média funciona mesmo quando elas veem os dados em ordens diferentes. Em 2022, Entezari e colegas conjecturaram que, se reordenarmos os neurônios, a média passa a funcionar quase sempre. E em 2023, o Git Re-Basin, de Ainsworth e colegas, fez isso: reordenou os neurônios de B para combinarem com os de A antes da média, e o modelo médio voltou a ser praticamente tão bom quanto os originais, principalmente em redes largas.
 
-## Slide 5 · Lacuna e contribuição (até 4:40)
+## Slide 5 · Lacuna e contribuição (até 4:50)
 
 Esses resultados vêm de arquiteturas, dados e otimizadores diferentes. Nós refazemos as quatro situações num único protocolo, separamos a semente da inicialização da semente da ordem dos dados e comparamos a média com o comitê nos mesmos pares, com intervalo de confiança sobre dez pares. É uma replicação controlada, não um resultado novo.
 
-## Slide 6 · Perguntas específicas e hipóteses (até 5:50)
+## Slide 6 · Perguntas específicas e hipóteses (até 5:55)
 
-A pergunta central se divide em seis, e cada uma tem uma hipótese registrada antes dos experimentos. Com inicializações diferentes, esperamos barreira: o meio da reta é pior que as pontas. Com a mesma inicialização, esperamos que a barreira suma. Alinhando os neurônios, esperamos que ela diminua, mas que o comitê continue melhor que a média. A largura da rede é exploratória, sem hipótese. E esperamos que exista um caminho curvo de perda baixa entre os modelos. A barreira mede o quanto a perda sobe no caminho acima da linha que liga as perdas de A e B; o André mostra isso com um par real. Cada hipótese se decide com um intervalo de confiança de 95% por bootstrap sobre dez pares, e chamamos de conectados os modelos com barreira de erro abaixo de 2 pontos percentuais. Agora o Matheus mostra como testamos isso.
+A pergunta central se divide em seis perguntas, e para cada uma registramos, antes dos experimentos, o que esperávamos. Com inicializações diferentes, esperamos que a média perca desempenho: o modelo médio deve ser pior que A e B. Com a mesma inicialização, esperamos que a média funcione. Alinhando os neurônios antes da média, esperamos que o modelo médio perca menos, mas que o comitê continue melhor. A largura da rede é exploratória: não registramos hipótese. E esperamos que exista um caminho fora da reta, uma curva, em que a perda fica baixa. Para medir tudo isso usamos a barreira: o quanto a perda sobe no meio do caminho entre A e B, acima da linha que liga as perdas de A e B. Barreira zero quer dizer que a média funciona. Agora o Matheus mostra como testamos isso.
 
 ## Perguntas prováveis
 
 - **Por que a H2 não se confirmou no Fashion-MNIST?** Na mesma inicialização (C2), a barreira de perda é quase zero (0,007), então os dois modelos estão na mesma região de perda baixa. Mas o modelo médio erra 3,2 p.p. a mais, acima do limiar de 2 p.p. A literatura é compatível: Frankle et al. (2020) mostram que essa conexão vale para redes pequenas em tarefas fáceis, e no MNIST ela vale (0,8 p.p.). Além disso, usamos Adam, que segundo Altıntaş et al. (2023) prejudica a conectividade linear. O limiar foi fixado antes, então a decisão é "não confirmada".
+- **Por que "não confirmada", e não "refutada"?** Um teste nunca prova uma hipótese. Com o intervalo de confiança, verificamos se os dados cumprem o critério fixado antes. "Não confirmada" quer dizer que o critério não foi atingido neste experimento, e não que a hipótese seja falsa em geral: a própria H2 se confirmou no MNIST. Pela visão de Popper, uma hipótese pode ser refutada, mas nunca confirmada de forma definitiva; "confirmada", aqui, quer dizer que os dados não a contradisseram dentro do critério.
+- **Como se decide cada hipótese?** Por um intervalo de confiança de 95% por bootstrap sobre dez pares, com critérios fixados antes dos experimentos. Chamamos de conectados os modelos com barreira de erro abaixo de 2 pontos percentuais.
 - **Com 4 p.p. de limiar, a H2 passaria. Os 2 p.p. não são arbitrários?** São uma escolha do grupo, e por isso foram fixados antes dos experimentos, e não depois de ver o resultado. Eles valem umas oito vezes o desvio-padrão da acurácia entre os nossos modelos de C1 (0,25 p.p.). Frankle et al. (2020) falam em barreira de erro "aproximadamente zero", sem número fixo. Mostramos as duas medidas, a barreira de perda e a de erro, para quem quiser usar outro limiar.
 - **Por que um MLP e não uma CNN?** O MLP é o caso em que a simetria de permutação aparece sem BatchNorm nem conexões residuais, que exigiriam correções na interpolação. Treina em 17 s no Colab, o que permite dez pares por condição. Numa ResNet no CIFAR-10, o treino custa muito mais, o alinhamento precisa tratar as conexões residuais e o BatchNorm exige recalcular estatísticas em cada ponto do caminho.
 - **Um MLP não é pouco relevante?** Os números não se transferem para redes maiores, e isso está nas limitações. Mas a simetria é a mesma em qualquer rede com neurônios ou canais intercambiáveis, e a camada *feed-forward* de cada bloco de um Transformer é um MLP com a mesma simetria de permutação.

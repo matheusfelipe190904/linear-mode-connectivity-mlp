@@ -124,7 +124,7 @@ const novo = (master = "CONTEUDO") => pres.addSlide({ masterName: master, sectio
 	const ctx = [
 		["Tarefa", "classificar imagens 28 × 28 de roupas em 10 classes (Fashion-MNIST)"],
 		["Rede", "MLP: 784 pixels → 3 camadas ocultas de 512 neurônios → 10 classes"],
-		["Semente", "número que fixa os pesos iniciais e a ordem das imagens no treino"],
+		["Sementes", "números que fixam os sorteios do treino: os pesos iniciais e a ordem das imagens"],
 	];
 	s.addText(ctx.flatMap(([k, v], i) => [b(`${k}: `, { color: C.accent1 }), t(v, { breakLine: i < ctx.length - 1 })]),
 		{ x: M, y: 0.98, w: CW, h: 0.82, fontSize: 13.5, color: C.text1, margin: 0, paraSpaceAfter: 2, valign: "top",
@@ -133,8 +133,8 @@ const novo = (master = "CONTEUDO") => pres.addSlide({ masterName: master, sectio
 		alt: "Esquema: dois mínimos A e B no espaço de pesos, a reta entre eles e o modelo médio no meio" });
 	const [ma, mb] = D.c1.par0;
 	const stats = [
-		[pct(ma.acc), `rede A (semente ${ma.semente_init})`, C.accent1],
-		[pct(mb.acc), `rede B (semente ${mb.semente_init})`, C.accent1],
+		[pct(ma.acc), "rede A", C.accent1],
+		[pct(mb.acc), "rede B, com outras sementes", C.accent1],
 		[`${Math.round(D.parametros / 1000)} mil`, "pesos por rede, diferentes em A e B", C.accent2],
 	];
 	const xs = 5.25, ws = RIGHT - xs;
@@ -206,11 +206,11 @@ const novo = (master = "CONTEUDO") => pres.addSlide({ masterName: master, sectio
 	const s = novo();
 	s.addText("O que a literatura já mostrou", { placeholder: "title" });
 	const marcos = [
-		["2017", "McMahan et al.", "média ruim com inicializações diferentes, boa com a mesma", "C1 × C2", C.accent2],
-		["2018", "Garipov et al.", "entre dois mínimos existe uma curva de perda baixa", "C4", C.accent3],
-		["2020", "Frankle et al.", "mesma inicialização, ordem dos dados diferente: ligados pela reta", "C2", C.accent2],
-		["2022", "Entezari et al.", "conjectura: sem barreira, a menos de permutações", "C3", C.accent1],
-		["2023", "Ainsworth et al.", "Git Re-Basin: alinhar os neurônios zera a barreira; melhor em redes largas", "C3 · P5", C.accent1],
+		["2017", "McMahan et al.", "média ruim com inicializações diferentes, boa com a mesma", "inicializações diferentes × iguais", C.accent2],
+		["2018", "Garipov et al.", "entre dois mínimos existe uma curva de perda baixa", "caminho curvo", C.accent3],
+		["2020", "Frankle et al.", "redes pequenas, mesma inicialização: a média funciona mesmo com ordens de dados diferentes", "mesma inicialização", C.accent2],
+		["2022", "Entezari et al.", "conjectura: reordenando os neurônios, a média passa a funcionar", "alinhamento", C.accent1],
+		["2023", "Ainsworth et al.", "Git Re-Basin: reordena os neurônios de B antes da média; funciona melhor em redes largas", "alinhamento e largura", C.accent1],
 	];
 	const yl = 2.95, x0 = 1.45, x1 = 7.7, passo = (x1 - x0) / (marcos.length - 1), bw = 2.2;
 	s.addShape(pres.shapes.LINE, { x: M, y: yl, w: CW, h: 0, line: { color: HEX.sep, width: 2 }, objectName: "Linha do tempo" });
@@ -225,8 +225,8 @@ const novo = (master = "CONTEUDO") => pres.addSlide({ masterName: master, sectio
 			{ x: xc - bw / 2, y, w: bw, h, fontSize: 12.5, color: C.text1, align: "center", valign: acima ? "bottom" : "top",
 				margin: 0, paraSpaceAfter: 2, isTextBox: true, objectName: `${ano} ${quem}` });
 	});
-	s.addText("Cor = condição do nosso estudo que o trabalho embasa. Depois: REPAIR (Jordan et al., 2023) e trabalhos de 2024–25 "
-		+ "explicam a barreira que sobra e estendem a ideia a Transformers.",
+	s.addText("Cor = o que o trabalho embasa no nosso estudo. Depois: REPAIR (Jordan et al., 2023) e trabalhos de 2024–25 "
+		+ "explicam o que sobra depois do alinhamento e estendem a ideia a Transformers.",
 		{ x: M, y: 4.88, w: CW, h: 0.4, fontSize: 11, color: HEX.muted, margin: 0, isTextBox: true, objectName: "Legenda" });
 	s.addNotes(nota(4));
 }
@@ -263,17 +263,19 @@ const novo = (master = "CONTEUDO") => pres.addSlide({ masterName: master, sectio
 	const s = novo();
 	s.addText("Perguntas específicas e hipóteses", { placeholder: "title" });
 	const id = (p, h) => [b(p, { color: C.accent1 }), ...(h ? [t(" · "), b(h)] : [])];
-	table(s, { y: 0.98, colW: [0.9, 3.75, 2.15, 1.085], fontSize: 12.5, header: ["", "Pergunta", "Hipótese (previsão)", "Condição"], rows: [
-		[id("P1", "H1"), "Com inicializações diferentes, há barreira?", "sim: barreira > 0", "C1"],
-		[id("P2", "H2"), "Com a mesma inicialização, a barreira some?", "sim: erro < 2 p.p.", "C2"],
-		[id("P3", "H3"), "Alinhar os neurônios reduz a barreira?", "sim: C3 < C1", "C3"],
-		[id("P4", "H4"), "A média alinhada alcança o comitê?", "não: comitê > média", "C3 × comitê"],
-		[id("P5"), "Como a largura muda a barreira?", "exploratória, sem hipótese", "P5"],
-		[id("P6", "H5"), "Existe um caminho curvo de perda baixa?", "sim: C4 < C1", "C4"],
+	table(s, { y: 0.98, colW: [0.85, 3.6, 3.435], fontSize: 13,
+		header: ["", "Pergunta", "Hipótese: o que esperamos"], rows: [
+		[id("P1", "H1"), "Inicializações diferentes: a média perde?", "Sim: o modelo médio é pior que A e B"],
+		[id("P2", "H2"), "Mesma inicialização: a média funciona?", "Sim: tão bom quanto A e B"],
+		[id("P3", "H3"), "Alinhar os neurônios antes da média ajuda?", "Sim: o modelo médio alinhado perde menos"],
+		[id("P4", "H4"), "A média alinhada alcança o comitê?", "Não: o comitê continua melhor"],
+		[id("P5"), "Como a largura da rede influi?", "Exploratória, sem hipótese"],
+		[id("P6", "H5"), "Há um caminho fora da reta sem essa perda?", "Sim: uma curva de perda baixa entre A e B"],
 	] });
-	block(s, { y: 3.78, h: 0.92, size: 13, body: [
-		b("Barreira: "), t("quanto a perda no caminho sobe acima da linha entre as perdas de A e B (o André detalha).", { breakLine: true }),
-		b("Critério, fixado antes: "), t("IC de 95% por bootstrap sobre 10 pares; conectados = barreira de erro abaixo de 2 p.p."),
+	s.addText("Hipóteses registradas antes dos experimentos.", { x: M, y: 3.2, w: CW, h: 0.26, fontSize: 11,
+		color: HEX.muted, margin: 0, isTextBox: true, objectName: "Nota pré-registro" });
+	block(s, { y: 4.15, h: 0.5, size: 12.5, body: [
+		b("Barreira: "), t("quanto a perda sobe no meio do caminho, acima da linha entre as perdas de A e B."),
 	] });
 	s.addText("A seguir: Metodologia, com Matheus Felipe", { x: M, y: 4.82, w: CW, h: 0.3, fontSize: 13, bold: true,
 		color: C.accent1, align: "right", margin: 0, isTextBox: true, objectName: "Próximo" });
