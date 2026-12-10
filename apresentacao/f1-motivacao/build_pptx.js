@@ -98,7 +98,9 @@ function table(slide, { x = M, y, colW, header, rows, fontSize = 13.5, rowH }) {
 	const none = { type: "none" };
 	const thick = { type: "solid", pt: 1.25, color: HEX.gray };
 	const thin = { type: "solid", pt: 0.75, color: HEX.gray };
-	const cell = (content, opts) => ({ text: content, options: { margin: [3, 6, 3, 6], valign: "middle", fontSize, color: C.text1, ...opts } });
+	// fontFace explícito: na importação, o Google Slides troca a fonte do tema por Arial nas tabelas.
+	const cell = (content, opts) => ({ text: content, options: { margin: [3, 6, 3, 6], valign: "middle", fontSize,
+		fontFace: THEME.bodyFontFace, color: C.text1, ...opts } });
 	const out = [header.map((h) => cell(h, { bold: true, border: [thick, none, thin, none] }))];
 	rows.forEach((r, i) => {
 		const last = i === rows.length - 1;
@@ -261,7 +263,7 @@ const novo = (master = "CONTEUDO") => pres.addSlide({ masterName: master, sectio
 	const s = novo();
 	s.addText("Perguntas específicas e hipóteses", { placeholder: "title" });
 	const id = (p, h) => [b(p, { color: C.accent1 }), ...(h ? [t(" · "), b(h)] : [])];
-	table(s, { y: 0.98, colW: [0.95, 3.6, 2.15, 1.185], fontSize: 12.5, header: ["", "Pergunta", "Hipótese (previsão)", "Condição"], rows: [
+	table(s, { y: 0.98, colW: [0.9, 3.75, 2.15, 1.085], fontSize: 12.5, header: ["", "Pergunta", "Hipótese (previsão)", "Condição"], rows: [
 		[id("P1", "H1"), "Com inicializações diferentes, há barreira?", "sim: barreira > 0", "C1"],
 		[id("P2", "H2"), "Com a mesma inicialização, a barreira some?", "sim: erro < 2 p.p.", "C2"],
 		[id("P3", "H3"), "Alinhar os neurônios reduz a barreira?", "sim: C3 < C1", "C3"],
@@ -269,7 +271,7 @@ const novo = (master = "CONTEUDO") => pres.addSlide({ masterName: master, sectio
 		[id("P5"), "Como a largura muda a barreira?", "exploratória, sem hipótese", "P5"],
 		[id("P6", "H5"), "Existe um caminho curvo de perda baixa?", "sim: C4 < C1", "C4"],
 	] });
-	block(s, { y: 3.4, h: 0.98, size: 13, body: [
+	block(s, { y: 3.78, h: 0.92, size: 13, body: [
 		b("Barreira: "), t("quanto a perda no caminho sobe acima da linha entre as perdas de A e B (o André detalha).", { breakLine: true }),
 		b("Critério, fixado antes: "), t("IC de 95% por bootstrap sobre 10 pares; conectados = barreira de erro abaixo de 2 p.p."),
 	] });
