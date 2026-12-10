@@ -274,9 +274,6 @@ const novo = (master = "CONTEUDO") => pres.addSlide({ masterName: master, sectio
 	] });
 	s.addText("Hipóteses registradas antes dos experimentos.", { x: M, y: 3.2, w: CW, h: 0.26, fontSize: 11,
 		color: HEX.muted, margin: 0, isTextBox: true, objectName: "Nota pré-registro" });
-	block(s, { y: 4.15, h: 0.5, size: 12.5, body: [
-		b("Barreira: "), t("quanto a perda sobe no meio do caminho, acima da linha entre as perdas de A e B."),
-	] });
 	s.addText("A seguir: Metodologia, com Matheus Felipe", { x: M, y: 4.82, w: CW, h: 0.3, fontSize: 13, bold: true,
 		color: C.accent1, align: "right", margin: 0, isTextBox: true, objectName: "Próximo" });
 	s.addNotes(`${nota(6)}\n\nPERGUNTAS PROVÁVEIS\n${secoes["Perguntas"].texto}`);

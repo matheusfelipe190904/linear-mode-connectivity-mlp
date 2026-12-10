@@ -1,6 +1,6 @@
 # Roteiro da F1: fenômeno, pergunta, por que a média falha, literatura, lacuna e hipóteses
 
-Apresentador: Yago Coqueiro · 6 minutos · cerca de 760 palavras, 5 min 50 s a 130 palavras por minuto.
+Apresentador: Yago Coqueiro · 6 minutos · cerca de 720 palavras, 5 min 35 s a 130 palavras por minuto.
 
 O texto de cada slide abaixo vai para as notas do apresentador no `.pptx`: o `build_pptx.js` lê este arquivo. Não é para decorar. Use como guia e fale com as suas palavras. Os tempos são o ponto em que o slide deve terminar.
 
@@ -32,7 +32,7 @@ Esses resultados vêm de arquiteturas, dados e otimizadores diferentes. Nós ref
 
 ## Slide 6 · Perguntas específicas e hipóteses (até 5:55)
 
-A pergunta central se divide em seis perguntas, e para cada uma registramos, antes dos experimentos, o que esperávamos. Com inicializações diferentes, esperávamos que a média perdesse desempenho: o modelo médio seria pior que A e B. Com a mesma inicialização, esperávamos que a média funcionasse. Alinhando os neurônios antes da média, esperávamos que o modelo médio perdesse menos, mas que o comitê continuasse melhor. A largura da rede é exploratória: não registramos hipótese. E esperávamos que existisse um caminho fora da reta, uma curva, em que a perda ficasse baixa. Para medir tudo isso usamos a barreira: o quanto a perda sobe no meio do caminho entre A e B, acima da linha que liga as perdas de A e B. Barreira zero quer dizer que a média funciona. Agora o Matheus mostra como testamos isso.
+A pergunta central se divide em seis perguntas, e para cada uma registramos, antes dos experimentos, o que esperávamos. Com inicializações diferentes, esperávamos que a média perdesse desempenho: o modelo médio seria pior que A e B. Com a mesma inicialização, esperávamos que a média funcionasse. Alinhando os neurônios antes da média, esperávamos que o modelo médio perdesse menos, mas que o comitê continuasse melhor. A largura da rede é exploratória: não registramos hipótese. E esperávamos que existisse um caminho fora da reta, uma curva, em que a perda ficasse baixa. Agora o Matheus mostra como testamos isso.
 
 ## Perguntas prováveis
 
