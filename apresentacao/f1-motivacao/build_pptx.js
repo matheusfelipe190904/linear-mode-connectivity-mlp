@@ -264,7 +264,7 @@ const novo = (master = "CONTEUDO") => pres.addSlide({ masterName: master, sectio
 	s.addText("Perguntas específicas e hipóteses", { placeholder: "title" });
 	const id = (p, h) => [b(p, { color: C.accent1 }), ...(h ? [t(" · "), b(h)] : [])];
 	table(s, { y: 0.98, colW: [0.85, 3.6, 3.435], fontSize: 13,
-		header: ["", "Pergunta", "Hipótese: o que esperamos"], rows: [
+		header: ["", "Pergunta", "Hipótese: o que esperávamos"], rows: [
 		[id("P1", "H1"), "Inicializações diferentes: a média perde?", "Sim: o modelo médio é pior que A e B"],
 		[id("P2", "H2"), "Mesma inicialização: a média funciona?", "Sim: tão bom quanto A e B"],
 		[id("P3", "H3"), "Alinhar os neurônios antes da média ajuda?", "Sim: o modelo médio alinhado perde menos"],
