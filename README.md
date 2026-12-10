@@ -120,7 +120,7 @@ As mesmas cinco seções da apresentação.
 
 $$B(\theta_A, \theta_B) = \max_{\alpha \in [0,1]} \Big[ \mathcal{L}\big((1-\alpha)\theta_A + \alpha\theta_B\big) - \big((1-\alpha)\mathcal{L}(\theta_A) + \alpha\mathcal{L}(\theta_B)\big) \Big]$$
 
-A **barreira de erro** usa a taxa de erro de teste no lugar da perda, em pontos percentuais (p.p.). Dois modelos são **linearmente conectados** quando a barreira de erro fica abaixo de 2 p.p.
+A **barreira de erro** usa a taxa de erro de teste no lugar da perda, em pontos percentuais (p.p.). Dois modelos são **linearmente conectados** quando a barreira de erro fica abaixo de 2 p.p., o critério de Frankle et al. (2020).
 
 **Hipóteses pré-registradas.** Cada condição tem 10 pares. A decisão usa o IC de 95% por bootstrap sobre os pares.
 
@@ -256,7 +256,7 @@ Todos os números abaixo são do **conjunto de teste**, com IC de 95% por bootst
 - 10 pares por condição e 3 por largura na P5.
 - O *weight matching* é uma heurística.
 - A C4 testa uma única família de curvas (Bézier quadrática).
-- O limiar de 2 p.p. foi definido pelo grupo.
+- O limiar de 2 p.p. segue Frankle et al. (2020); com outro limiar, a decisão da H2 no Fashion-MNIST mudaria (com 4 p.p., ela passaria).
 
 **Próximos passos.**
 - Repetir com SGD.

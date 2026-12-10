@@ -201,7 +201,7 @@ CONJUNTOS = ("teste", "treino")                       # "treino" = amostra de N_
 N_REAMOSTRAS_BOOTSTRAP = 10_000
 NIVEL_CONFIANCA = 0.95
 SEMENTE_BOOTSTRAP = 2026
-LIMIAR_CONECTADO_PP = 2.0   # barreira de erro abaixo disto = linearmente conectados
+LIMIAR_CONECTADO_PP = 2.0   # barreira de erro abaixo disto = linearmente conectados (critério de Frankle et al., 2020)
 
 # ---------------------------------------------------------------------------
 # Formato das tabelas trocadas entre as frentes (contrato)
