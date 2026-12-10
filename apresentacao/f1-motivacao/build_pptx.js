@@ -1,11 +1,13 @@
-// Slides da F1 (Yago Coqueiro): introdução, motivação, trabalhos semelhantes, pergunta e hipóteses.
-// Mesma identidade visual do seminário de PDSI (tema INF/UFG). Os números vêm de build/deck_data.json
+// Slides da F1 (Yago Coqueiro): fenômeno, pergunta, por que a média falha, literatura, lacuna,
+// perguntas específicas e hipóteses. Só os slides de conteúdo: a capa, o sumário e o divisor
+// "Motivação e pergunta de pesquisa" já estão no deck do grupo (Google Slides).
+// Mesma identidade visual do deck (tema INF/UFG). Os números vêm de build/deck_data.json
 // (assets.py) e as notas do apresentador, de roteiro.md.
 //
 // Uso (desta pasta):
-//   npm install        # uma vez (pptxgenjs)
+//   npm install                    # uma vez (pptxgenjs)
 //   python assets.py
-//   node build_pptx.js
+//   node build_pptx.js [saida.pptx] # padrão: build/f1-motivacao.pptx
 "use strict";
 const path = require("path");
 const fs = require("fs");
@@ -14,17 +16,20 @@ const { applyTheme } = require("./apply_theme.js");
 
 const HERE = __dirname;
 const BUILD = path.join(HERE, "build");
-const OUT = path.join(HERE, "f1-motivacao.pptx");
+const OUT = path.resolve(process.argv[2] || path.join(BUILD, "f1-motivacao.pptx"));
 const D = JSON.parse(fs.readFileSync(path.join(BUILD, "deck_data.json"), "utf8"));
 const asset = (f) => path.join(BUILD, f);
 
-// Notas: cada "## Slide N" do roteiro; "## Perguntas prováveis" vai junto do último slide.
+// Notas: cada "## Slide N" do roteiro; "## Abertura" vai antes do slide 1 e
+// "## Perguntas prováveis", depois do último.
 const ROTEIRO = fs.readFileSync(path.join(HERE, "roteiro.md"), "utf8");
 const secoes = {};
 ROTEIRO.split(/^## /m).slice(1).forEach((bloco) => {
 	const [cab, ...resto] = bloco.split("\n");
 	const m = cab.match(/^Slide (\d+)/);
-	secoes[m ? Number(m[1]) : cab.trim()] = { cab: cab.trim(), texto: resto.join("\n").trim().replace(/\*\*/g, "").replace(/\*/g, "") };
+	secoes[m ? Number(m[1]) : cab.split(" ")[0]] = {
+		cab: cab.trim(), texto: resto.join("\n").trim().replace(/\*\*/g, "").replace(/\*/g, ""),
+	};
 });
 const nota = (n) => `${secoes[n].cab}\n\n${secoes[n].texto}`;
 
@@ -38,14 +43,14 @@ const THEME = {
 		accent5: "005CA1", accent6: "969696", hlink: "0072B9", folHlink: "8E24AA",
 	},
 };
-const HEX = { blue: "0072B9", orange: "C76E00", green: "5B8D08", gray: "212121", muted: "6B6B6B", sep: "969696" };
+const HEX = { gray: "212121", muted: "6B6B6B", sep: "969696" };
 
 const pct = (v, d = 1) => (100 * v).toLocaleString("pt-BR", { minimumFractionDigits: d, maximumFractionDigits: d }) + "%";
 
 const pres = new pptxgen();
 pres.layout = "LAYOUT_16x9";
 pres.theme = { headFontFace: THEME.headFontFace, bodyFontFace: THEME.bodyFontFace };
-pres.title = "Média de pesos entre redes treinadas com sementes diferentes: introdução e motivação";
+pres.title = "Média de pesos entre redes treinadas com sementes diferentes: motivação e pergunta de pesquisa";
 pres.subject = "INF0412 – Aprendizado de Máquina Supervisionado";
 pres.author = "Yago Coqueiro";
 const C = pres.SchemeColor;
@@ -54,14 +59,6 @@ const W = 10, H = 5.625, M = 0.625, RIGHT = 8.51, CW = RIGHT - M;
 const INF_ASPECT = 171 / 185;
 const numero = (cor) => ({ x: W - 1.3, y: H - 0.36, w: 1.12, h: 0.28, fontSize: 12, bold: true, align: "right", color: cor });
 
-pres.defineSlideMaster({
-	title: "CAPA",
-	background: { path: asset("intro_bg.png") },
-	objects: [
-		{ image: { path: asset("INF-compact-white.png"), x: 0.33, y: H - 0.33 - 0.75, w: 0.75 / INF_ASPECT, h: 0.75 } },
-		{ image: { path: asset("ufg_black.png"), x: 7.6, y: 4.14, w: 0.937 * 1131 / 598, h: 0.937 } },
-	],
-});
 pres.defineSlideMaster({
 	title: "CONTEUDO",
 	background: { path: asset("vertical_bg.png") },
@@ -114,90 +111,82 @@ function figura(slide, arquivo, { x, y, w, aspecto, alt }) {
 	slide.addImage({ path: asset(arquivo), x, y, w, h: w / aspecto, altText: alt, objectName: alt });
 }
 
-// ------------------------------------------------------------------ 1. capa
-pres.addSection({ title: "Abertura" });
-{
-	const s = pres.addSlide({ masterName: "CAPA", sectionTitle: "Abertura" });
-	s.addText("Média de pesos entre redes treinadas com sementes diferentes", { x: 0.7, y: 0.62, w: 8.6, h: 0.95, fontSize: 28,
-		bold: true, align: "center", valign: "middle", color: C.text1, margin: 0, isTextBox: true, objectName: "Título" });
-	s.addText("Conectividade linear em MLPs no Fashion-MNIST", { x: 0.7, y: 1.62, w: 8.6, h: 0.36,
-		fontSize: 16, bold: true, align: "center", color: C.text1, margin: 0, isTextBox: true, objectName: "Subtítulo" });
-	s.addText([b("Yago Coqueiro · Matheus Felipe · André Guilherme", { breakLine: true }), b("Ivo · Luccas José")],
-		{ x: 0.7, y: 2.15, w: 8.6, h: 0.72, fontSize: 17, align: "center", color: C.text1, margin: 0, paraSpaceAfter: 4,
-			isTextBox: true, objectName: "Autores" });
-	s.addText([t("INF0412 – Aprendizado de Máquina Supervisionado · Prof. Lucas Araujo Pereira", { breakLine: true }),
-		t("Instituto de Informática · Universidade Federal de Goiás", { breakLine: true }),
-		t("github.com/matheusfelipe190904/linear-mode-connectivity-mlp")],
-		{ x: 0.9, y: 3.05, w: 8.2, h: 0.72, fontSize: 12.5, align: "center", color: C.text1, margin: 0, isTextBox: true, objectName: "Instituição" });
-	s.addText("10 de dezembro de 2026", { x: 2.0, y: 3.9, w: 5.4, h: 0.32, fontSize: 13.5, bold: true,
-		align: "center", color: C.text1, margin: 0, isTextBox: true, objectName: "Data" });
-	s.addNotes(nota(1));
-}
+const secao = "Motivação e pergunta de pesquisa";
+pres.addSection({ title: secao });
+const novo = (master = "CONTEUDO") => pres.addSlide({ masterName: master, sectionTitle: secao });
 
-// ------------------------------------------------------------------ 2. introdução
-pres.addSection({ title: "Introdução e motivação" });
+// ------------------------------------------------------------------ 1. o fenômeno
 {
-	const s = pres.addSlide({ masterName: "CONTEUDO", sectionTitle: "Introdução e motivação" });
-	s.addText("1. Treine a mesma rede duas vezes", { placeholder: "title" });
-	figura(s, "fig_paisagem.png", { x: M, y: 0.98, w: CW, aspecto: 2368 / 895,
-		alt: "Esquema: dois vales A e B; a reta entre eles passa por um morro, a curva contorna" });
+	const s = novo();
+	s.addText("Treine a mesma rede duas vezes", { placeholder: "title" });
+	const ctx = [
+		["Tarefa", "classificar imagens 28 × 28 de roupas em 10 classes (Fashion-MNIST)"],
+		["Rede", "MLP: 784 pixels → 3 camadas ocultas de 512 neurônios → 10 classes"],
+		["Semente", "número que fixa os pesos iniciais e a ordem das imagens no treino"],
+	];
+	s.addText(ctx.flatMap(([k, v], i) => [b(`${k}: `, { color: C.accent1 }), t(v, { breakLine: i < ctx.length - 1 })]),
+		{ x: M, y: 0.98, w: CW, h: 0.82, fontSize: 13.5, color: C.text1, margin: 0, paraSpaceAfter: 2, valign: "top",
+			isTextBox: true, objectName: "Contexto" });
+	figura(s, "fig_paisagem.png", { x: M, y: 1.92, w: 4.35, aspecto: D.fig_paisagem_aspecto,
+		alt: "Esquema: dois mínimos A e B no espaço de pesos, a reta entre eles e o modelo médio no meio" });
 	const [ma, mb] = D.c1.par0;
 	const stats = [
-		[pct(ma.acc), `Rede A (semente ${ma.semente_init})`, C.accent1],
-		[pct(mb.acc), `Rede B (semente ${mb.semente_init})`, C.accent1],
+		[pct(ma.acc), `rede A (semente ${ma.semente_init})`, C.accent1],
+		[pct(mb.acc), `rede B (semente ${mb.semente_init})`, C.accent1],
 		[`${Math.round(D.parametros / 1000)} mil`, "pesos por rede, diferentes em A e B", C.accent2],
 	];
-	const colw = CW / 3;
+	const xs = 5.25, ws = RIGHT - xs;
 	stats.forEach(([num, lab, cor], i) => {
-		const x = M + i * colw;
-		s.addText(num, { x, y: 4.05, w: colw, h: 0.5, fontSize: 30, bold: true, align: "center", valign: "middle",
+		const y = 1.95 + i * 0.95;
+		s.addText(num, { x: xs, y, w: ws, h: 0.5, fontSize: 30, bold: true, align: "center", valign: "middle",
 			color: cor, margin: 0, isTextBox: true, objectName: `Número ${i + 1}` });
-		s.addText(lab, { x, y: 4.55, w: colw, h: 0.3, fontSize: 13, align: "center", color: C.text1, margin: 0,
+		s.addText(lab, { x: xs, y: y + 0.5, w: ws, h: 0.3, fontSize: 13, align: "center", color: C.text1, margin: 0,
 			isTextBox: true, objectName: `Rótulo ${i + 1}` });
 	});
-	s.addText(`Acurácia de teste no Fashion-MNIST. Nos ${D.c1.n} modelos de C1: ${pct(D.c1.acc_min)} a ${pct(D.c1.acc_max)}.`,
-		{ x: M, y: 4.93, w: CW, h: 0.26, fontSize: 11, color: HEX.muted, align: "center", margin: 0, isTextBox: true, objectName: "Fonte" });
+	s.addText(`Acurácia de teste. Nos ${D.c1.n} modelos treinados assim: ${pct(D.c1.acc_min)} a ${pct(D.c1.acc_max)}.`,
+		{ x: xs, y: 4.85, w: ws, h: 0.3, fontSize: 11, color: HEX.muted, align: "center", margin: 0, isTextBox: true, objectName: "Fonte" });
+	s.addNotes(`${nota("Abertura")}\n\n${nota(1)}`);
+}
+
+// ------------------------------------------------------------------ 2. pergunta central
+{
+	const s = novo();
+	s.addText("Pergunta central", { placeholder: "title" });
+	block(s, { y: 0.98, h: 0.78, size: 16, body: [
+		b("Dois modelos treinados com sementes diferentes podem ser combinados pela média dos pesos sem perder desempenho?"),
+	] });
+	s.addText("Duas formas de juntar A e B", { x: M, y: 1.9, w: CW, h: 0.3, fontSize: 14, bold: true, color: C.text1,
+		margin: 0, isTextBox: true, objectName: "Duas formas" });
+	const card = (x, titulo, linhas, custo, cor, pergunta) => {
+		const w = (CW - 0.3) / 2;
+		s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x, y: 2.27, w, h: 1.68, rectRadius: 0.08, fill: { color: C.background2 },
+			line: { type: "none" }, objectName: `Cartão ${titulo}` });
+		s.addText(titulo, { x: x + 0.25, y: 2.36, w: w - 1.5, h: 0.4, fontSize: 18, bold: true, color: cor, margin: 0,
+			isTextBox: true, objectName: `${titulo} título` });
+		s.addText(custo, { x: x + w - 1.3, y: 2.3, w: 1.1, h: 0.6, fontSize: 34, bold: true, align: "right", color: cor,
+			margin: 0, isTextBox: true, objectName: `${titulo} custo` });
+		s.addText(linhas.map((l, i) => t(l, { bullet: { indent: 16 }, breakLine: i < linhas.length - 1 })),
+			{ x: x + 0.25, y: 2.85, w: w - 0.45, h: 0.75, fontSize: 13.5, color: C.text1, margin: 0, paraSpaceAfter: 3,
+				valign: "top", isTextBox: true, objectName: `${titulo} texto` });
+		if (pergunta) s.addText(pergunta, { x: x + 0.25, y: 3.55, w: w - 0.45, h: 0.32, fontSize: 14, bold: true, color: cor,
+			margin: 0, isTextBox: true, objectName: `${titulo} pergunta` });
+	};
+	card(M, "Comitê", ["roda A e B e tira a média das probabilidades de saída",
+		"duas redes a cada previsão (Bishop, §9.6)"], "2×", C.accent1);
+	card(M + (CW + 0.3) / 2, "Média dos pesos", ["θ = ½ (θA + θB): uma rede só",
+		"o custo de um modelo a cada previsão"], "1×", C.accent2, "Mas funciona?");
+	block(s, { y: 4.12, h: 0.75, size: 13, title: "A média dos pesos já é usada na prática", body: [
+		b("Aprendizado federado: "), t("o servidor faz a média dos pesos dos clientes (FedAvg; McMahan et al., 2017). "),
+		b("Model soups: "), t("média de ajustes de um mesmo pré-treino (Wortsman et al., 2022)."),
+	] });
 	s.addNotes(nota(2));
 }
 
-// ------------------------------------------------------------------ 3. por que importa
+// ------------------------------------------------------------------ 3. por que pode falhar
 {
-	const s = pres.addSlide({ masterName: "CONTEUDO", sectionTitle: "Introdução e motivação" });
-	s.addText("2. Por que isso importa", { placeholder: "title" });
-	const card = (x, titulo, linhas, custo, cor, pergunta) => {
-		const w = (CW - 0.3) / 2;
-		s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x, y: 1.1, w, h: 2.05, rectRadius: 0.08, fill: { color: C.background2 },
-			line: { type: "none" }, objectName: `Cartão ${titulo}` });
-		s.addText(titulo, { x: x + 0.25, y: 1.22, w: w - 1.5, h: 0.4, fontSize: 18, bold: true, color: cor, margin: 0,
-			isTextBox: true, objectName: `${titulo} título` });
-		s.addText(custo, { x: x + w - 1.3, y: 1.15, w: 1.1, h: 0.75, fontSize: 40, bold: true, align: "right", color: cor,
-			margin: 0, isTextBox: true, objectName: `${titulo} custo` });
-		s.addText(linhas.map((l, i) => t(l, { bullet: { indent: 16 }, breakLine: i < linhas.length - 1 })),
-			{ x: x + 0.25, y: 1.78, w: w - 0.45, h: 1.2, fontSize: 14, color: C.text1, margin: 0, paraSpaceAfter: 4,
-				valign: "top", isTextBox: true, objectName: `${titulo} texto` });
-		if (pergunta) s.addText(pergunta, { x: x + 0.25, y: 2.7, w: w - 0.45, h: 0.34, fontSize: 14, bold: true, color: cor,
-			margin: 0, isTextBox: true, objectName: `${titulo} pergunta` });
-	};
-	card(M, "Comitê", ["média das saídas de A e B", "roda os dois modelos a cada previsão", "funciona bem (Bishop, §9.6)"],
-		"2×", C.accent1);
-	card(M + (CW + 0.3) / 2, "Média dos pesos", ["média dos pesos de A e B", "um único modelo, custo de um"],
-		"1×", C.accent2, "Mas funciona?");
-	s.addText("A média dos pesos já é usada na prática", { x: M, y: 3.35, w: CW, h: 0.34, fontSize: 15, bold: true,
-		color: C.text1, margin: 0, isTextBox: true, objectName: "Aplicações título" });
-	const apps = [
-		["Aprendizado federado", "o servidor faz a média dos pesos dos clientes (FedAvg; McMahan et al., 2017)"],
-		["Model soups", "média de ajustes finos de um mesmo modelo pré-treinado (Wortsman et al., 2022)"],
-	];
-	const aw = (CW - 0.3) / 2;
-	apps.forEach(([tit, txt], i) => block(s, { x: M + i * (aw + 0.3), y: 3.8, w: aw, h: 1.05, size: 13.5, title: tit, body: [t(txt)] }));
-	s.addNotes(nota(3));
-}
-
-// ------------------------------------------------------------------ 4. por que pode falhar
-{
-	const s = pres.addSlide({ masterName: "CONTEUDO", sectionTitle: "Introdução e motivação" });
-	s.addText("3. Por que a média pode falhar", { placeholder: "title" });
-	figura(s, "fig_permutacao.png", { x: M + 0.3, y: 1.0, w: CW - 0.6, aspecto: 2126 / 596,
+	const s = novo();
+	s.addText("Por que a média pode falhar", { placeholder: "title" });
+	figura(s, "fig_permutacao.png", { x: M + 0.3, y: 1.0, w: CW - 0.6, aspecto: D.fig_permutacao_aspecto,
 		alt: "Rede A e rede B com os mesmos neurônios em outra ordem; a média posição a posição mistura os neurônios" });
 	s.addText([b("512! ≈ 10"), b("1166", { superscript: true })], { x: M, y: 3.35, w: 3.1, h: 0.75, fontSize: 36,
 		color: C.accent2, align: "center", valign: "middle", margin: 0, isTextBox: true, objectName: "Número de ordenações" });
@@ -207,24 +196,21 @@ pres.addSection({ title: "Introdução e motivação" });
 		t("No artigo do FedAvg, a média de dois MLPs no MNIST é ruim com "), b("inicializações diferentes"),
 		t(" e boa quando os dois partem do "), b("mesmo ponto"), t(" (McMahan et al., 2017, Fig. 1)."),
 	] });
-	s.addNotes(nota(4));
+	s.addNotes(nota(3));
 }
 
-// ------------------------------------------------------------------ 5. literatura
-pres.addSection({ title: "Trabalhos semelhantes" });
+// ------------------------------------------------------------------ 4. literatura
 {
-	const s = pres.addSlide({ masterName: "CONTEUDO", sectionTitle: "Trabalhos semelhantes" });
-	s.addText("4. O que a literatura já mostrou", { placeholder: "title" });
+	const s = novo();
+	s.addText("O que a literatura já mostrou", { placeholder: "title" });
 	const marcos = [
 		["2017", "McMahan et al.", "média ruim com inicializações diferentes, boa com a mesma", "C1 × C2", C.accent2],
-		["2018", "Garipov et al.; Draxler et al.", "mínimos ligados por curvas de perda baixa", "C4", C.accent3],
-		["2020", "Frankle et al.", "mesma origem, ruído do SGD diferente: conectadas pela reta", "C2", C.accent2],
+		["2018", "Garipov et al.", "entre dois mínimos existe uma curva de perda baixa", "C4", C.accent3],
+		["2020", "Frankle et al.", "mesma inicialização, ordem dos dados diferente: ligados pela reta", "C2", C.accent2],
 		["2022", "Entezari et al.", "conjectura: sem barreira, a menos de permutações", "C3", C.accent1],
-		["2023", "Ainsworth et al.", "Git Re-Basin: barreira ≈ 0 após alinhar, melhor em redes largas", "C3 · P5", C.accent1],
-		["2023", "Jordan et al.", "REPAIR: a barreira que sobra vem do colapso de variância", "C3", C.accent1],
-		["2024–25", "Ferbach; Ito; Theus et al.", "teoria do alinhamento e extensão a Transformers", "recentes", C.accent6],
+		["2023", "Ainsworth et al.", "Git Re-Basin: alinhar os neurônios zera a barreira; melhor em redes largas", "C3 · P5", C.accent1],
 	];
-	const yl = 2.95, x0 = 1.55, x1 = 7.6, passo = (x1 - x0) / (marcos.length - 1), bw = 1.9;
+	const yl = 2.95, x0 = 1.45, x1 = 7.7, passo = (x1 - x0) / (marcos.length - 1), bw = 2.2;
 	s.addShape(pres.shapes.LINE, { x: M, y: yl, w: CW, h: 0, line: { color: HEX.sep, width: 2 }, objectName: "Linha do tempo" });
 	marcos.forEach(([ano, quem, oque, cond, cor], i) => {
 		const xc = x0 + i * passo, acima = i % 2 === 0;
@@ -234,18 +220,19 @@ pres.addSection({ title: "Trabalhos semelhantes" });
 			objectName: `Haste ${ano}` });
 		const y = acima ? 1.0 : yl + 0.36, h = 1.6;
 		s.addText([b(`${ano} · `, { color: cor }), b(quem, { breakLine: true }), t(oque, { breakLine: true }), b(`→ ${cond}`, { color: cor })],
-			{ x: xc - bw / 2, y, w: bw, h, fontSize: 12, color: C.text1, align: "center", valign: acima ? "bottom" : "top",
+			{ x: xc - bw / 2, y, w: bw, h, fontSize: 12.5, color: C.text1, align: "center", valign: acima ? "bottom" : "top",
 				margin: 0, paraSpaceAfter: 2, isTextBox: true, objectName: `${ano} ${quem}` });
 	});
-	s.addText("Cor = condição do nosso estudo que o trabalho embasa. Fichamento completo em docs/revisao_bibliografica.md.",
-		{ x: M, y: 4.98, w: CW, h: 0.26, fontSize: 11, color: HEX.muted, margin: 0, isTextBox: true, objectName: "Legenda" });
-	s.addNotes(nota(5));
+	s.addText("Cor = condição do nosso estudo que o trabalho embasa. Depois: REPAIR (Jordan et al., 2023) e trabalhos de 2024–25 "
+		+ "explicam a barreira que sobra e estendem a ideia a Transformers.",
+		{ x: M, y: 4.88, w: CW, h: 0.4, fontSize: 11, color: HEX.muted, margin: 0, isTextBox: true, objectName: "Legenda" });
+	s.addNotes(nota(4));
 }
 
-// ------------------------------------------------------------------ 6. lacuna
+// ------------------------------------------------------------------ 5. lacuna
 {
-	const s = pres.addSlide({ masterName: "DESTAQUE_AZUL", sectionTitle: "Trabalhos semelhantes" });
-	s.addText("5. Lacuna e contribuição", { placeholder: "title" });
+	const s = novo("DESTAQUE_AZUL");
+	s.addText("Lacuna e contribuição", { placeholder: "title" });
 	s.addText("Cada peça já foi estudada, mas com arquiteturas, dados e otimizadores diferentes. Nós juntamos tudo num só protocolo:",
 		{ x: M, y: 1.05, w: W - 2 * M, h: 0.62, fontSize: 16, color: C.background1, margin: 0, isTextBox: true, objectName: "Lacuna" });
 	const itens = [
@@ -266,53 +253,33 @@ pres.addSection({ title: "Trabalhos semelhantes" });
 	s.addText([b("Replicação controlada, não um resultado novo. "),
 		t("O mais próximo, Altıntaş et al. (2023), separa fatores da conectividade linear, mas não estuda alinhamento, curvas nem comitês.")],
 		{ x: M, y: 4.05, w: W - 2 * M, h: 0.8, fontSize: 14, color: C.background1, margin: 0, isTextBox: true, objectName: "Posicionamento" });
-	s.addNotes(nota(6));
+	s.addNotes(nota(5));
 }
 
-// ------------------------------------------------------------------ 7. pergunta
-pres.addSection({ title: "Pergunta e hipóteses" });
+// ------------------------------------------------------------------ 6. perguntas e hipóteses
 {
-	const s = pres.addSlide({ masterName: "CONTEUDO", sectionTitle: "Pergunta e hipóteses" });
-	s.addText("6. Pergunta central", { placeholder: "title" });
-	block(s, { y: 1.0, h: 0.78, size: 16, body: [
-		b("Dois modelos treinados com sementes diferentes podem ser combinados pela média dos pesos sem perder desempenho?"),
+	const s = novo();
+	s.addText("Perguntas específicas e hipóteses", { placeholder: "title" });
+	const id = (p, h) => [b(p, { color: C.accent1 }), ...(h ? [t(" · "), b(h)] : [])];
+	table(s, { y: 0.98, colW: [0.95, 3.6, 2.15, 1.185], fontSize: 12.5, header: ["", "Pergunta", "Hipótese (previsão)", "Condição"], rows: [
+		[id("P1", "H1"), "Com inicializações diferentes, há barreira?", "sim: barreira > 0", "C1"],
+		[id("P2", "H2"), "Com a mesma inicialização, a barreira some?", "sim: erro < 2 p.p.", "C2"],
+		[id("P3", "H3"), "Alinhar os neurônios reduz a barreira?", "sim: C3 < C1", "C3"],
+		[id("P4", "H4"), "A média alinhada alcança o comitê?", "não: comitê > média", "C3 × comitê"],
+		[id("P5"), "Como a largura muda a barreira?", "exploratória, sem hipótese", "P5"],
+		[id("P6", "H5"), "Existe um caminho curvo de perda baixa?", "sim: C4 < C1", "C4"],
 	] });
-	const ps = [
-		["P1", "Inicializações diferentes: a reta tem barreira?"],
-		["P2", "Mesma inicialização: a barreira some?"],
-		["P3", "Alinhar os neurônios reduz a barreira?"],
-		["P4", "A média alcança o comitê?"],
-		["P5", "Como a largura muda a barreira?"],
-		["P6", "Existe um caminho curvo de perda baixa?"],
-	];
-	s.addText(ps.flatMap(([id, txt], i) => [b(`${id}  `, { color: C.accent1 }), t(txt, { breakLine: i < ps.length - 1 })]),
-		{ x: M, y: 2.0, w: 4.1, h: 2.85, fontSize: 14, color: C.text1, margin: 0, valign: "top", paraSpaceAfter: 7,
-			isTextBox: true, objectName: "Perguntas específicas" });
-	figura(s, "fig_barreira.png", { x: 4.75, y: 1.98, w: 3.75, aspecto: 1192 / 830,
-		alt: "Definição da barreira: quanto a perda na reta sobe acima da linha que liga as perdas de A e B" });
-	s.addNotes(nota(7));
-}
-
-// ------------------------------------------------------------------ 8. hipóteses
-{
-	const s = pres.addSlide({ masterName: "CONTEUDO", sectionTitle: "Pergunta e hipóteses" });
-	s.addText("7. Hipóteses pré-registradas", { placeholder: "title" });
-	table(s, { y: 1.0, colW: [0.6, 4.25, 1.25, 1.785], fontSize: 13, header: ["", "Hipótese", "Condição", "Previsão"], rows: [
-		[[b("H1")], "Inicializações diferentes não são linearmente conectadas", "C1", "barreira > 0"],
-		[[b("H2")], "Só a ordem dos dados não tira os modelos da mesma bacia", "C2", "erro < 2 p.p."],
-		[[b("H3")], "Alinhar os neurônios reduz a barreira", "C3", "C3 < C1"],
-		[[b("H4")], "Mesmo alinhado, o comitê continua melhor", "C3 × comitê", "comitê > média"],
-		[[b("H5")], "Existe um caminho curvo de perda baixa", "C4", "C4 < C1"],
+	block(s, { y: 3.4, h: 0.98, size: 13, body: [
+		b("Barreira: "), t("quanto a perda no caminho sobe acima da linha entre as perdas de A e B (o André detalha).", { breakLine: true }),
+		b("Critério, fixado antes: "), t("IC de 95% por bootstrap sobre 10 pares; conectados = barreira de erro abaixo de 2 p.p."),
 	] });
-	block(s, { y: 3.9, h: 0.72, size: 14, title: "Critério de decisão, fixado antes dos experimentos", body: [
-		t("IC de 95% por bootstrap sobre 10 pares; conectados = barreira de erro abaixo de 2 p.p."),
-	] });
-	s.addText("A seguir: Metodologia, com Matheus Felipe", { x: M, y: 4.78, w: CW, h: 0.3, fontSize: 13, bold: true,
+	s.addText("A seguir: Metodologia, com Matheus Felipe", { x: M, y: 4.82, w: CW, h: 0.3, fontSize: 13, bold: true,
 		color: C.accent1, align: "right", margin: 0, isTextBox: true, objectName: "Próximo" });
-	s.addNotes(`${nota(8)}\n\nPERGUNTAS PROVÁVEIS\n${secoes["Perguntas prováveis"].texto}`);
+	s.addNotes(`${nota(6)}\n\nPERGUNTAS PROVÁVEIS\n${secoes["Perguntas"].texto}`);
 }
 
 (async () => {
+	fs.mkdirSync(path.dirname(OUT), { recursive: true });
 	await pres.writeFile({ fileName: OUT });
 	await applyTheme(OUT, THEME);
 	console.log("gerado:", OUT);

@@ -1,14 +1,15 @@
 """Prepara os recursos dos slides da F1 em ``build/`` (fora do git).
 
 - fundos e logos do tema INF/UFG (os mesmos do seminário de PDSI, em ``lib/``);
-- figuras esquemáticas da motivação (paisagem de perda, simetria de permutação, barreira);
+- figuras esquemáticas da motivação (paisagem de perda e simetria de permutação; a barreira é
+  mostrada pelo André, com o par 0 real);
 - ``deck_data.json``: acurácias reais dos modelos de C1, de ``dados/modelos_fashion_mnist_C1.csv``
   (cópia da tabela que a F2 gravou no Drive do grupo em 01/12).
 
 Uso (desta pasta)::
 
     python assets.py
-    node build_pptx.js
+    node build_pptx.js [saida.pptx]
 """
 from __future__ import annotations
 
@@ -31,7 +32,7 @@ OUT = HERE / "build"
 UFGBLUE = (0, 114 / 255, 185 / 255)
 
 AZUL, LARANJA, VERDE = "#0072B9", "#C76E00", "#5B8D08"
-CINZA, SUAVE, GRADE = "#212121", "#6B6B6B", "#E3E3E3"
+CINZA, SUAVE = "#212121", "#6B6B6B"
 
 plt.rcParams.update({
     "font.family": ["Calibri", "DejaVu Sans"],
@@ -51,66 +52,47 @@ plt.rcParams.update({
 
 # --------------------------------------------------------------------------- tema
 def fundos_e_logos() -> None:
-    for nome in ("intro_bg", "vertical_bg"):
-        src = pymupdf.open(LIB / "layouts" / f"{nome}.pdf")
-        doc = pymupdf.open()
-        page = doc.new_page(width=src[0].rect.width, height=src[0].rect.height)
-        page.draw_rect(page.rect, color=None, fill=UFGBLUE)
-        page.show_pdf_page(page.rect, src, 0)
-        zoom = 1920 / page.rect.width
-        page.get_pixmap(matrix=pymupdf.Matrix(zoom, zoom)).save(OUT / f"{nome}.png")
-    ufg = pymupdf.open(LIB / "logos" / "ufg_black.pdf")[0]
-    ufg.get_pixmap(matrix=pymupdf.Matrix(6, 6), alpha=True).save(OUT / "ufg_black.png")
-    for nome in ("INF-compact-white.png", "INF-full-white.png"):
-        shutil.copy(LIB / "logos" / nome, OUT / nome)
+    # Só os slides de conteúdo: a capa, o sumário e os divisores são do deck do grupo.
+    src = pymupdf.open(LIB / "layouts" / "vertical_bg.pdf")
+    doc = pymupdf.open()
+    page = doc.new_page(width=src[0].rect.width, height=src[0].rect.height)
+    page.draw_rect(page.rect, color=None, fill=UFGBLUE)
+    page.show_pdf_page(page.rect, src, 0)
+    zoom = 1920 / page.rect.width
+    page.get_pixmap(matrix=pymupdf.Matrix(zoom, zoom)).save(OUT / "vertical_bg.png")
+    shutil.copy(LIB / "logos" / "INF-compact-white.png", OUT / "INF-compact-white.png")
 
 
 # --------------------------------------------------------------------------- figuras
 def perda_esquematica(x, y):
-    """Superfície de brinquedo: um vale em arco liga A = (-1, 0) a B = (1, 0); o centro é um morro."""
+    """Superfície esquemática: mínimos em A = (-1, 0) e B = (1, 0); a perda sobe no meio da reta."""
     r = np.hypot(x, y)
     th = np.arctan2(y, x)
     return 3 * (r - 1) ** 2 + 0.35 * np.sin(th) ** 2 + 1.5 * np.clip(-y, 0, None)
 
 
-def bezier(t, a, c, b):
-    return (1 - t)[:, None] ** 2 * a + (2 * t * (1 - t))[:, None] * c + t[:, None] ** 2 * b
-
-
 def figura_paisagem() -> None:
-    a, b, c = np.array([-1.0, 0.0]), np.array([1.0, 0.0]), np.array([0.0, 2.0])
+    """Só o mapa: dois mínimos A e B, a reta entre eles e o modelo médio (a curva entra com o Matheus)."""
+    a, b = np.array([-1.0, 0.0]), np.array([1.0, 0.0])
     t = np.linspace(0, 1, 201)
     reta = (1 - t)[:, None] * a + t[:, None] * b
-    curva = bezier(t, a, c, b)
 
-    fig, (ax, ax2) = plt.subplots(1, 2, figsize=(11, 4.2), gridspec_kw={"width_ratios": [1.15, 1]})
+    fig, ax = plt.subplots(figsize=(6.2, 4.4))
     xs, ys = np.meshgrid(np.linspace(-1.8, 1.8, 400), np.linspace(-0.9, 1.7, 300))
     z = perda_esquematica(xs, ys)
     ax.contourf(xs, ys, np.minimum(z, 4), levels=14, cmap="Blues_r", alpha=0.9)
-    ax.plot(reta[:, 0], reta[:, 1], "--", color=LARANJA, lw=3, label="reta (média dos pesos no meio)")
-    ax.plot(curva[:, 0], curva[:, 1], color=VERDE, lw=3, label="curva de Bézier")
+    ax.plot(reta[:, 0], reta[:, 1], "--", color=LARANJA, lw=3)
     for p, nome in ((a, "A"), (b, "B")):
-        ax.plot(*p, "o", ms=13, color=CINZA, mec="white", mew=2)
-        ax.annotate(nome, p, xytext=(0, -24), textcoords="offset points", ha="center", fontsize=18,
+        ax.plot(*p, "o", ms=14, color=CINZA, mec="white", mew=2)
+        ax.annotate(nome, p, xytext=(0, -26), textcoords="offset points", ha="center", fontsize=19,
                     fontweight="bold", color="white")
-    ax.plot(0, 0, "X", ms=13, color=LARANJA, mec="white", mew=1.5)
-    ax.annotate("modelo médio", (0, 0), xytext=(0, -26), textcoords="offset points", ha="center",
-                fontsize=14, color="white", fontweight="bold")
+    ax.plot(0, 0, "X", ms=15, color=LARANJA, mec="white", mew=1.5)
+    ax.annotate("modelo médio = ?", (0, 0), xytext=(0, -28), textcoords="offset points", ha="center",
+                fontsize=15, color="white", fontweight="bold")
     ax.set_xticks([]), ax.set_yticks([])
-    ax.set_xlabel("espaço de pesos (2 das ~930 mil direções)", fontsize=13, color=SUAVE)
+    ax.set_xlabel("pesos (2 das ~930 mil direções) · cor: perda (mais escuro = menor)", fontsize=12, color=SUAVE)
     for s in ax.spines.values():
         s.set_visible(False)
-    ax.set_title("Mapa da perda (mais escuro = perda menor)", fontsize=15, color=CINZA, loc="left")
-
-    ax2.plot(t, perda_esquematica(reta[:, 0], reta[:, 1]), "--", color=LARANJA, lw=3, label="reta")
-    ax2.plot(t, perda_esquematica(curva[:, 0], curva[:, 1]), color=VERDE, lw=3, label="curva")
-    ax2.set_xlabel("posição no caminho (α ou t)")
-    ax2.set_ylabel("perda")
-    ax2.set_yticks([])
-    ax2.set_xticks([0, 0.5, 1], ["A", "0,5", "B"])
-    ax2.grid(axis="y", color=GRADE)
-    ax2.legend(frameon=False, loc="upper right")
-    ax2.set_title("Perda ao longo do caminho", fontsize=15, color=CINZA, loc="left")
     fig.text(0.99, 0.01, "esquema ilustrativo", ha="right", fontsize=11, color=SUAVE, style="italic")
     fig.tight_layout()
     fig.savefig(OUT / "fig_paisagem.png")
@@ -153,32 +135,6 @@ def figura_permutacao() -> None:
     plt.close(fig)
 
 
-def figura_barreira() -> None:
-    alpha = np.linspace(0, 1, 201)
-    la, lb = 0.44, 0.46
-    corda = (1 - alpha) * la + alpha * lb
-    perda = corda + 1.15 * np.sin(np.pi * alpha) ** 2
-    i = int(np.argmax(perda - corda))
-
-    fig, ax = plt.subplots(figsize=(5.6, 3.9))
-    ax.plot(alpha, perda, color=LARANJA, lw=3, label="perda na reta  L(θ(α))")
-    ax.plot(alpha, corda, "--", color=SUAVE, lw=2, label="interpolação das perdas de A e B")
-    ax.annotate("", xy=(alpha[i], perda[i]), xytext=(alpha[i], corda[i]),
-                arrowprops=dict(arrowstyle="<->", color=CINZA, lw=2))
-    ax.text(alpha[i] + 0.03, corda[i] + 0.22 * (perda[i] - corda[i]), "barreira B", fontsize=16, color=CINZA,
-            fontweight="bold", va="center")
-    ax.plot([0, 1], [la, lb], "o", ms=10, color=CINZA)
-    ax.set_xticks([0, 0.5, 1], ["A\nα = 0", "modelo médio\nα = 0,5", "B\nα = 1"])
-    ax.set_yticks([])
-    ax.set_ylabel("perda de teste")
-    ax.set_ylim(0, perda.max() * 1.55)
-    ax.legend(frameon=False, loc="upper left", fontsize=13)
-    fig.text(0.99, 0.01, "esquema ilustrativo", ha="right", fontsize=11, color=SUAVE, style="italic")
-    fig.tight_layout()
-    fig.savefig(OUT / "fig_barreira.png")
-    plt.close(fig)
-
-
 # --------------------------------------------------------------------------- números
 def deck_data() -> dict:
     with open(HERE / "dados" / "modelos_fashion_mnist_C1.csv", encoding="utf-8") as f:
@@ -201,6 +157,9 @@ if __name__ == "__main__":
     fundos_e_logos()
     figura_paisagem()
     figura_permutacao()
-    figura_barreira()
-    (OUT / "deck_data.json").write_text(json.dumps(deck_data(), indent=2, ensure_ascii=False), encoding="utf-8")
+    dados = deck_data()
+    for nome in ("paisagem", "permutacao"):  # proporção real de cada figura, para o build não distorcer
+        pix = pymupdf.Pixmap(str(OUT / f"fig_{nome}.png"))
+        dados[f"fig_{nome}_aspecto"] = pix.width / pix.height
+    (OUT / "deck_data.json").write_text(json.dumps(dados, indent=2, ensure_ascii=False), encoding="utf-8")
     print("recursos em", OUT)

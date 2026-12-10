@@ -1,51 +1,51 @@
-# Roteiro da F1: introdução, motivação, trabalhos semelhantes, pergunta e hipóteses
+# Roteiro da F1: fenômeno, pergunta, por que a média falha, literatura, lacuna e hipóteses
 
-Apresentador: Yago Coqueiro · 6 minutos · cerca de 790 palavras (130 palavras por minuto).
+Apresentador: Yago Coqueiro · 6 minutos · cerca de 750 palavras, 5 min 45 s a 130 palavras por minuto.
 
 O texto de cada slide abaixo vai para as notas do apresentador no `.pptx`: o `build_pptx.js` lê este arquivo. Não é para decorar. Use como guia e fale com as suas palavras. Os tempos são o ponto em que o slide deve terminar.
 
-<!-- O build usa os títulos "## Slide N"; mantenha esse formato. -->
+<!-- O build usa os títulos "## Abertura", "## Slide N" e "## Perguntas prováveis"; mantenha esse formato. -->
 
-## Slide 1 · Capa (até 0:15)
+## Abertura · capa, sumário e divisor do grupo (até 0:20)
 
-Boa tarde. Somos o grupo da média de pesos. A nossa pergunta cabe numa frase: se treinarmos a mesma rede duas vezes, dá para juntar as duas tirando a média dos pesos?
+Boa tarde. Somos o grupo da média de pesos. Eu começo com a motivação e a pergunta de pesquisa; depois o Matheus mostra a metodologia, o André e o Ivo, as técnicas, e o Luccas, os resultados.
 
-## Slide 2 · Treine a mesma rede duas vezes (até 0:55)
+## Slide 1 · Treine a mesma rede duas vezes (até 1:20)
 
-Pegamos um MLP com três camadas ocultas de 512 neurônios e treinamos no Fashion-MNIST duas vezes. Mudamos só a semente aleatória. A primeira rede acerta 89,4% do teste e a segunda, 89,0%. Nos 20 modelos que treinamos, a acurácia varia menos de um ponto. Ou seja, as duas redes são igualmente boas, mas os pesos são completamente diferentes. No mapa, A e B são dois vales. A pergunta é: o que existe entre eles? Se andarmos em linha reta, o meio do caminho, que é a média dos pesos, também é um modelo bom?
+A tarefa é classificar imagens de roupas do Fashion-MNIST em dez classes, com um MLP de três camadas ocultas de 512 neurônios. Treinamos essa rede duas vezes, mudando só a semente: o número que fixa os pesos iniciais e a ordem em que as imagens são vistas no treino. A rede A acerta 89,4% do teste e a rede B, 89,0%. Nos 20 modelos que treinamos assim, a acurácia vai de 88,5% a 89,4%. O desempenho é praticamente o mesmo, mas os 932 mil pesos de A e de B são completamente diferentes. Na figura, cada ponto representa um conjunto de pesos e a cor é a perda: A e B são dois mínimos distintos. O ponto do meio da reta entre eles é a média dos pesos. A questão é como esse modelo se sai.
 
-## Slide 3 · Por que isso importa (até 1:45)
+## Slide 2 · Pergunta central (até 2:25)
 
-Isso tem uso prático. Hoje, para aproveitar dois modelos, a saída padrão é o comitê: rodamos os dois e tiramos a média das respostas. Funciona bem, mas custa duas inferências. Se a média dos pesos funcionasse, teríamos um único modelo com o custo de um. E essa ideia já é usada fora da sala de aula. No aprendizado federado, o servidor faz a média dos pesos de modelos treinados em celulares diferentes; é o FedAvg, de McMahan e colegas. E nas *model soups*, a média de vários ajustes finos de um mesmo modelo pré-treinado melhora a acurácia sem custo extra.
+Essa é a nossa pergunta central: dois modelos treinados com sementes diferentes podem ser combinados pela média dos pesos sem perder desempenho? Hoje há duas formas de juntar A e B. A primeira é o comitê: rodamos as duas redes e tiramos a média das probabilidades que elas dão a cada classe. Funciona, mas cada previsão custa duas redes. A segunda é a média dos pesos: somamos os pesos de A e B posição a posição e dividimos por dois. Sai uma rede só, com o custo de uma. A média dos pesos já é usada na prática: no aprendizado federado, o servidor faz a média dos pesos de modelos treinados em aparelhos diferentes, o FedAvg; e nas *model soups*, a média de ajustes de um mesmo modelo pré-treinado melhora a acurácia sem custo extra.
 
-## Slide 4 · Por que a média pode falhar (até 2:35)
+## Slide 3 · Por que a média pode falhar (até 3:20)
 
-Mas há um problema. Dentro de uma camada, a ordem dos neurônios não importa. Se eu trocar dois neurônios de lugar, junto com os pesos que entram e saem deles, a rede calcula exatamente a mesma função. É o que o livro do Bishop chama de simetria no espaço de pesos. Com 512 neurônios, são 512 fatorial ordenações equivalentes por camada, um número com 1.167 dígitos. Então a rede B pode ter aprendido os mesmos detectores da rede A, só que em outra ordem. A média posição a posição mistura neurônios que fazem coisas diferentes, e o resultado são neurônios "borrados".
+Mas há um motivo para a média falhar. Dentro de uma camada, a ordem dos neurônios não importa: se eu trocar dois neurônios de posição, junto com os pesos que entram e saem deles, a rede calcula exatamente a mesma função. O Bishop chama isso de simetria no espaço de pesos. Com 512 neurônios, são 512 fatorial ordenações equivalentes por camada, um número com 1.167 dígitos. Então a rede B pode ter aprendido os mesmos detectores da rede A em outra ordem, e a média posição a posição mistura neurônios que detectam coisas diferentes. Isso já aparecia no artigo do FedAvg, em 2017: a média de dois MLPs no MNIST era ruim quando eles começavam de pesos diferentes e boa quando começavam dos mesmos.
 
-## Slide 5 · O que a literatura já mostrou (até 3:50)
+## Slide 4 · O que a literatura já mostrou (até 4:15)
 
-Isso não é novo, e a literatura já respondeu várias partes da pergunta. Em 2017, o próprio artigo do FedAvg mostrou que a média de dois MLPs no MNIST é ruim quando as inicializações são diferentes e boa quando partem do mesmo ponto. Em 2018, Garipov e Draxler mostraram que entre duas soluções existe um caminho curvo de perda baixa; o problema é só a reta. Em 2020, Frankle mostrou que redes pequenas que partem da mesma inicialização ficam conectadas em linha reta, mesmo com ordens de dados diferentes. Em 2022, Entezari conjecturou que, levando em conta as permutações, quase toda barreira some. E em 2023, o Git Re-Basin, de Ainsworth e colegas, propôs o *weight matching*: reordenar os neurônios de B para combinarem com os de A antes da média. Isso deu barreira praticamente zero, e o efeito cresce com a largura da rede. Trabalhos de 2023 a 2025 explicam a barreira que sobra e levam a ideia até Transformers.
+A literatura já respondeu partes dessa pergunta. Em 2017, o FedAvg mostrou o contraste entre inicializações diferentes e iguais. Em 2018, Garipov e colegas mostraram que entre dois mínimos existe uma curva de perda baixa: os modelos intermediários bons existem, só que fora da reta. Em 2020, Frankle e colegas mostraram que redes pequenas que partem dos mesmos pesos ficam ligadas pela reta, mesmo vendo os dados em ordens diferentes. Em 2022, Entezari e colegas conjecturaram que, levando em conta as permutações, quase toda barreira desaparece. E em 2023, o Git Re-Basin, de Ainsworth e colegas, reordenou os neurônios de B para combinarem com os de A antes da média, e a barreira praticamente zerou, principalmente em redes largas.
 
-## Slide 6 · Lacuna e contribuição (até 4:20)
+## Slide 5 · Lacuna e contribuição (até 4:40)
 
-O que falta é juntar tudo. Esses resultados vêm de arquiteturas, dados e otimizadores diferentes. Nós refazemos as quatro situações num único protocolo controlado, separamos as duas sementes, a da inicialização e a da ordem dos dados, e comparamos a média com o comitê. Tudo com intervalo de confiança sobre dez pares por condição. É uma replicação controlada, não um resultado novo.
+Esses resultados vêm de arquiteturas, dados e otimizadores diferentes. Nós refazemos as quatro situações num único protocolo, separamos a semente da inicialização da semente da ordem dos dados e comparamos a média com o comitê nos mesmos pares, com intervalo de confiança sobre dez pares. É uma replicação controlada, não um resultado novo.
 
-## Slide 7 · Pergunta central (até 5:10)
+## Slide 6 · Perguntas específicas e hipóteses (até 5:50)
 
-Então a nossa pergunta central é: dois modelos treinados com sementes diferentes podem ser combinados pela média dos pesos sem perder desempenho? Para responder, medimos a perda ao longo da reta entre A e B. A barreira é o quanto a perda sobe acima da linha que liga as perdas dos extremos. Barreira zero quer dizer que a média funciona. Dividimos a pergunta em seis: se há barreira com inicializações diferentes, se ela some com a mesma inicialização, se o alinhamento a reduz, se a média alcança o comitê, como a largura influi e se existe um caminho curvo.
-
-## Slide 8 · Hipóteses (até 6:00)
-
-As hipóteses foram registradas antes dos experimentos, a partir da literatura. Esperamos barreira com inicializações diferentes, H1; nenhuma barreira com a mesma inicialização, H2; que o alinhamento reduza a barreira, H3, mas que o comitê continue melhor, H4; e que exista uma curva de perda baixa, H5. Cada uma tem um critério de decisão fixo: intervalo de confiança de 95% por bootstrap, e chamamos de conectados os modelos com barreira de erro abaixo de 2 pontos percentuais. Agora o Matheus mostra como testamos isso.
+A pergunta central se divide em seis, e cada uma tem uma hipótese registrada antes dos experimentos. Com inicializações diferentes, esperamos barreira: o meio da reta é pior que as pontas. Com a mesma inicialização, esperamos que a barreira suma. Alinhando os neurônios, esperamos que ela diminua, mas que o comitê continue melhor que a média. A largura da rede é exploratória, sem hipótese. E esperamos que exista um caminho curvo de perda baixa entre os modelos. A barreira mede o quanto a perda sobe no caminho acima da linha que liga as perdas de A e B; o André mostra isso com um par real. Cada hipótese se decide com um intervalo de confiança de 95% por bootstrap sobre dez pares, e chamamos de conectados os modelos com barreira de erro abaixo de 2 pontos percentuais. Agora o Matheus mostra como testamos isso.
 
 ## Perguntas prováveis
 
-- **Por que um MLP sem BatchNorm?** Com BatchNorm, o modelo interpolado precisa recalcular as estatísticas das camadas, o que acrescentaria uma variável. O MLP é o caso em que o Git Re-Basin funciona melhor e treina em 17 s no Colab.
-- **Por que o Fashion-MNIST?** É um passo acima do MNIST em dificuldade, cabe inteiro na GPU e é o caso clássico da literatura. O MNIST entra como verificação.
+- **Por que a H2 não se confirmou no Fashion-MNIST?** Na mesma inicialização (C2), a barreira de perda é quase zero (0,007), então os dois modelos estão na mesma região de perda baixa. Mas o modelo médio erra 3,2 p.p. a mais, acima do limiar de 2 p.p. A literatura é compatível: Frankle et al. (2020) mostram que essa conexão vale para redes pequenas em tarefas fáceis, e no MNIST ela vale (0,8 p.p.). Além disso, usamos Adam, que segundo Altıntaş et al. (2023) prejudica a conectividade linear. O limiar foi fixado antes, então a decisão é "não confirmada".
+- **Com 4 p.p. de limiar, a H2 passaria. Os 2 p.p. não são arbitrários?** São uma escolha do grupo, e por isso foram fixados antes dos experimentos, e não depois de ver o resultado. Eles valem umas oito vezes o desvio-padrão da acurácia entre os nossos modelos de C1 (0,25 p.p.). Frankle et al. (2020) falam em barreira de erro "aproximadamente zero", sem número fixo. Mostramos as duas medidas, a barreira de perda e a de erro, para quem quiser usar outro limiar.
+- **Por que um MLP e não uma CNN?** O MLP é o caso em que a simetria de permutação aparece sem BatchNorm nem conexões residuais, que exigiriam correções na interpolação. Treina em 17 s no Colab, o que permite dez pares por condição. Numa ResNet no CIFAR-10, o treino custa muito mais, o alinhamento precisa tratar as conexões residuais e o BatchNorm exige recalcular estatísticas em cada ponto do caminho.
+- **Um MLP não é pouco relevante?** Os números não se transferem para redes maiores, e isso está nas limitações. Mas a simetria é a mesma em qualquer rede com neurônios ou canais intercambiáveis, e a camada *feed-forward* de cada bloco de um Transformer é um MLP com a mesma simetria de permutação.
+- **Alguém já fez isso com MLP?** Sim, no aprendizado federado: PFNM (Yurochkin et al., 2019) e FedMA (Wang et al., 2020) casam os neurônios de MLPs e CNNs antes de juntar. A nossa diferença é o protocolo controlado: as sementes separadas, quatro condições e a comparação com o comitê, com intervalo de confiança.
+- **Por que um MLP sem BatchNorm?** Com BatchNorm, o modelo interpolado precisa recalcular as estatísticas das camadas, o que acrescentaria uma variável.
+- **Por que o Fashion-MNIST?** É mais difícil que o MNIST, onde um MLP passa de 98% e sobra pouca margem, e ainda cabe inteiro na GPU. O MNIST entra como verificação.
 - **Conectividade linear × conectividade de modo?** Conectividade de modo é existir algum caminho de perda baixa, como a curva da C4. Conectividade linear é esse caminho ser a reta, que é o que a média dos pesos precisa.
-- **Por que 2 pontos percentuais?** É um limiar do grupo, definido antes dos experimentos. Frankle et al. (2020) chamam de conectados os pares com barreira de erro "aproximadamente zero", e os 2 p.p. são a nossa tolerância prática para isso: são umas oito vezes o desvio-padrão da acurácia entre os nossos modelos de C1 (0,25 p.p.). A métrica principal é a barreira de perda; os 2 p.p. só classificam.
 - **A ReLU tem outras simetrias?** Tem: a reescala positiva. Multiplicar os pesos de entrada de um neurônio por c > 0 e dividir os de saída por c não muda a função. O *weight matching* trata só da permutação, o que é uma limitação.
-- **Qual a diferença para o SWA?** O SWA faz a média de pontos de uma mesma trajetória de treino, que já estão no mesmo vale. Nós fazemos a média entre trajetórias independentes.
-- **O otimizador influi?** Sim. Altıntaş et al. (2023) relatam que o Adam prejudica a conectividade linear mais que o SGD. Usamos Adam em todas as condições, o que está nas limitações e nos trabalhos futuros.
-- **Por que o comitê deve ganhar?** Modelos de inicializações diferentes erram em exemplos diferentes (Fort et al., 2019). A média das saídas aproveita essa diversidade, e a média dos pesos tende a destruí-la.
+- **Qual a diferença para o SWA?** O SWA faz a média de pontos de uma mesma trajetória de treino, que já estão na mesma região. Nós fazemos a média entre trajetórias independentes.
+- **Por que o comitê ganha?** Modelos de inicializações diferentes erram em exemplos diferentes (Fort et al., 2019). A média das saídas aproveita essa diversidade.
+- **Por que a perda do modelo médio alinhado é menor que a dos originais (0,35 contra 0,46)?** Uma explicação compatível com a literatura é que a média deixa as probabilidades de saída menos extremas, o que reduz a entropia cruzada sem mudar os acertos. Não testamos essa explicação; é uma hipótese.
 - **Se o alinhamento funciona, por que os pesos continuam diferentes?** Ito et al. (2025) mostram que o *weight matching* quase não reduz a distância entre os pesos. Ele alinha as direções principais (os vetores singulares de maior valor) de cada camada.
