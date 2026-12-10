@@ -232,6 +232,17 @@ Todos os números abaixo são do **conjunto de teste**, com IC de 95% por bootst
 - **Depois de alinhar os neurônios:** funciona. O modelo médio acerta 88,9%, a 0,1 p.p. dos modelos originais (H3).
 - **Sem alinhar, mas fora da reta:** existem modelos intermediários bons. O ponto do meio da curva de Bézier acerta 88,7% (H5).
 
+**Resposta a cada pergunta específica** (Fashion-MNIST; na apresentação, as perguntas e o que esperávamos aparecem na parte 1, e as respostas, nos resultados).
+
+| Pergunta | O que esperávamos | Onde se testa | Resposta |
+| --- | --- | --- | --- |
+| P1 · Com inicializações diferentes, a média perde desempenho? | Sim (H1) | C1 | Sim: o modelo médio acerta 47,2%, contra 89,0% dos extremos; barreira de erro de 41,9 p.p. H1 confirmada |
+| P2 · Com a mesma inicialização, a média funciona? | Sim (H2) | C1 × C2 | Quase: 85,8%, barreira de erro de 3,2 p.p., acima do limiar de 2 p.p. H2 não confirmada (no MNIST, 0,8 p.p.: confirmada) |
+| P3 · Alinhar os neurônios antes da média ajuda? | Sim (H3) | C1 × C3, nos mesmos pares | Sim: 88,9%, barreira de erro de 0,26 p.p. H3 confirmada |
+| P4 · A média alinhada alcança o comitê? | Não (H4) | C3 × comitê, nos mesmos pares | Não: o comitê acerta 89,9%, +1,0 p.p. H4 confirmada |
+| P5 · Como a largura da rede influi? | Exploratória, sem hipótese | P5 (C1 e C3 com 64 a 1.024 neurônios) | Sem alinhar, 31 a 51 p.p. em toda largura; alinhada, a barreira cai de 4,0 para 0,4 p.p. Descrição, não teste (3 pares por largura) |
+| P6 · Há um caminho fora da reta sem essa perda? | Sim (H5) | C1 × C4, nos mesmos pares | Sim: o meio da curva acerta 88,7%, barreira de erro de 0,54 p.p. H5 confirmada |
+
 **Leitura pelos cenários pré-registrados** (seção 6 da proposta):
 - **H1 confirmada:** a reta entre modelos independentes passa por regiões de perda alta.
 - **H2 não confirmada no Fashion-MNIST:** partindo dos mesmos pesos, a ordem dos dados basta para afastar um pouco os modelos. Eles ficam na mesma região de perda baixa (barreira de perda ≈ 0), mas não perto o bastante para a média manter a acurácia. No MNIST, ficam conectados, como em Frankle et al. (2020).
